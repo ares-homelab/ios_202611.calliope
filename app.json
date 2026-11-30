@@ -2,7 +2,7 @@
   "expo": {
     "name": "calliope",
     "slug": "athena",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "calliope",
@@ -17,6 +17,7 @@
       },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
+        "NSAppleMusicUsageDescription": "calliope reads your apple music playlists so you can import them to ares.",
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": false,
           "NSAllowsLocalNetworking": true,

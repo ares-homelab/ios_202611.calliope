@@ -271,6 +271,10 @@ export type MixCard = { id?: string | null; name: string; numeral: string; how: 
 export type Mix = { id: string; kind: string; title: string; sub: string; color?: string; sections: MixSection[]; cards?: MixCard[]; interpretation?: string | null };
 export type Wanted = { total: number; items: { title: string; artist: string; album?: string | null; duration?: number | null; plays: number; source: string; sources?: string[] }[] };
 
+/** a playlist ares imported from apple music (GET /applemusic/playlists) */
+export type ImportedPlaylist = { name: string; status?: string; songs?: number; added?: number; pending?: number; waiting?: string[]; tracking?: boolean; folder?: string | null };
+export type ImportAnswer = { name: string; status?: string; songs?: number; added?: number; pending?: number; part?: number; parts?: number; received?: number };
+
 export type FindKind = 'tv' | 'movies' | 'music' | 'books' | 'comics' | 'manga';
 export type FindStatus = 'new' | 'wanted' | 'downloading' | 'partial' | 'done' | 'failed' | 'removed' | 'unknown';
 export type Found = { kind: FindKind; id: string; title: string; creator?: string | null; type?: string | null; source?: string | null; year?: number | null; overview?: string | null; detail?: string | null; poster?: string | null; in_library: boolean; status: FindStatus };
@@ -441,6 +445,9 @@ export const api = {
   setAlbumArt: (id: string, url: string | null) => request<{ ok: boolean }>(`/artwork/album/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ url }) }, undefined, 60000),
   setArtistArt: (id: string, url: string) => request<{ ok: boolean; image?: string | null }>(`/artwork/artist/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ url }) }, undefined, 60000),
   artistPage: (id: string) => request<ArtistPage>(`/artwork/artist/${encodeURIComponent(id)}`),
+  importedPlaylists: () => request<ImportedPlaylist[]>('/applemusic/playlists'),
+  importPlaylist: (name: string, folder: string, songs: unknown[], part?: number, parts?: number) =>
+    request<ImportAnswer>(`/applemusic/playlist${q({ name, folder, part, parts })}`, { method: 'POST', body: JSON.stringify({ songs }) }, undefined, 120000),
   queueBook: (id: number) => request<{ queued: boolean; position: number; of: number }>(`/audiobooks/${id}/queue`, { method: 'POST' }),
 };
 

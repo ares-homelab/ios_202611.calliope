@@ -111,6 +111,7 @@ export default function Settings() {
           { label: 'familiar', value: cotd ? 'card of the day on' : 'card of the day off', onPress: () => router.push({ pathname: '/mix/[id]', params: { id: 'cotd' } }) },
         ])}
         {section('library', [
+          { label: 'import apple music playlists', value: 'from this iphone', onPress: () => router.push('/settings/applemusic') },
           { label: 'wanted from apple music & plays', value: wanted.data ? count(wanted.data.total, 'song') : undefined, onPress: () => router.push('/wanted') },
           { label: 'tonight on ares', value: tonight ? `${count(tonight, 'book')} ticked` : 'nothing ticked', onPress: () => router.push('/tonight') },
           { label: 'downloads', value: `${gb(totalBytes(dl))} on this iphone`, onPress: () => router.push('/settings/downloads') },

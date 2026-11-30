@@ -29,6 +29,10 @@ reading → library → "send an ao3 link to the kindle", or from any app's shar
 
 Shortcut "send to kindle": receive URLs and text from the share sheet → URL Encode the shortcut input → Open URLs `calliope://send?url=<encoded text>`. Turn on "show in share sheet". Only work links count (`/works/N`, chapter and collection links too); series and author pages don't.
 
+## apple music playlists
+
+Account → import apple music playlists. The app reads the playlists in the Music app's library on this iPhone (MediaPlayer, `modules/apple-music-library`, permission "media & apple music"; no MusicKit, so it works with the free Apple ID), shown in their folders. Tick playlists, or a folder for everything in it, and import: each goes to `POST /applemusic/playlist?name=&folder=` and ares creates it in navidrome with the same name and order, filed under its Apple Music folder (`folder: a / b` in the playlist comment, the convention in `src/playlists.ts`). Songs navidrome doesn't have yet wait on ares and are appended as they arrive; the screen shows how many are waiting (`GET /applemusic/playlists`). A playlist already imported is left as it is (it only gets its folder if it had none). Playlists show up only when the Music app has them on the phone (Sync Library on). Native code: needs app 0.6.0 or later.
+
 ## updates, build and install
 
 - JS changes ship over the air: merging to `main` runs `checks.yml`, then `ota.yml` publishes an EAS update on channel `production` (runtimeVersion = app version). The app checks on launch and when it comes to the foreground and applies the update when it goes to the background.
