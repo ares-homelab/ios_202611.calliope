@@ -425,6 +425,8 @@ export const api = {
   note: (n: { book_id: number; track: number; seconds: number; text: string; quote: string; voice?: boolean }) => request<{ id: string }>('/notes', { method: 'POST', body: JSON.stringify(n) }),
   voiceState: (id: string) => request<{ state: 'pending' | 'done' | 'failed'; text: string; language?: string }>(`/notes/${id}/voice`),
   fanficBook: (id: number) => request<FanficDetail>(`/fanfic/books/${id}`),
+  fanficQueue: (items: { action: 'add' | 'update' | 'refresh'; work_id: number }[]) => request<{ accepted: number }>('/fanfic/queue', { method: 'POST', body: JSON.stringify({ items }) }),
+  fanficQueueStatus: () => request<FanficQueue>('/fanfic/status'),
   setFanficStatus: (id: number, workflow: Workflow) => put<{ id: number; workflow: string }>(`/fanfic/books/${id}/status`, { workflow }),
   readInfo: (lib: Lib, id: number) => request<ReadInfo>(`/read/${lib}/${id}`),
   readChapter: (lib: Lib, id: number, n: number) => request<ReadChapter>(`/read/${lib}/${id}/chapters/${n}`),
@@ -444,6 +446,18 @@ export const api = {
 
 export const pathKey = (p: { section: string; name: string }) => `${p.section}/${p.name}`;
 export const sectionKey = (name: string) => `sections/${name}`;
+
+export type FanficWork = {
+  work_id: number;
+  state: string;
+  title?: string | null;
+  kindle_path?: string | null;
+  new_chapters?: number;
+  error?: string | null;
+  requested?: string | null;
+  checked?: string | null;
+};
+export type FanficQueue = { works: FanficWork[]; queue: number };
 
 export type VocabWord = {
   id: string;
