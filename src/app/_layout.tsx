@@ -17,7 +17,7 @@ import { flushVoice } from '../voice';
 import { reschedule, startNotifications } from '../notify';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { getConfig } from '../config';
-import '../player';
+import { getPlayer } from '../player';
 import { checkLibrary } from '../play';
 import { flush } from '../store';
 import { useTheme } from '../theme';
@@ -53,7 +53,8 @@ export default function RootLayout() {
         fetchUpdate();
         checkLibrary();
       }
-      if (s === 'background' && pending) Updates.reloadAsync().catch(() => {});
+      // a reload tears down the audio players, so never while music or a book plays in the background
+      if (s === 'background' && pending && !getPlayer().playing) Updates.reloadAsync().catch(() => {});
     });
     return () => {
       sub.remove();

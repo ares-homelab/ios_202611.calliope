@@ -104,8 +104,20 @@ export const usePlayer = () =>
     () => state,
   );
 export const current = (s = state): Track | undefined => s.queue[s.index];
+/** one slice of the player state; re-renders only when that slice changes, not on every tick of the clock */
+export const usePlayerWith = <T,>(pick: (s: PlayerState) => T) =>
+  useSyncExternalStore(
+    (fn) => {
+      listeners.add(fn);
+      return () => {
+        listeners.delete(fn);
+      };
+    },
+    () => pick(state),
+  );
 
-const players = [createAudioPlayer(null, { updateInterval: 500 }), createAudioPlayer(null, { updateInterval: 500 })];
+// keepAudioSessionActive: otherwise expo-audio drops the audio session when a track ends, and in the background ios won't let the next one start
+const players = [0, 1].map(() => createAudioPlayer(null, { updateInterval: 500, keepAudioSessionActive: true }));
 let player = players[0];
 let fade: { from: AudioPlayer; timer: ReturnType<typeof setInterval> } | null = null;
 let userVolume = 1;
@@ -177,10 +189,15 @@ async function bookArt(id: number) {
   }
 }
 
+let locked: { player: AudioPlayer; book: boolean } | null = null;
 async function lockScreen(t: Track) {
   const meta = { title: t.title, artist: t.artist, albumTitle: t.album };
   const book = t.kind === 'book';
-  player.setActiveForLockScreen(true, meta, { showSeekForward: book, showSeekBackward: book });
+  // every setActiveForLockScreen adds another set of remote command handlers in expo-audio, so only when something changes
+  if (locked?.player !== player || locked.book !== book) {
+    player.setActiveForLockScreen(true, meta, { showSeekForward: book, showSeekBackward: book });
+    locked = { player, book };
+  } else player.updateLockScreenMetadata(meta);
   const artworkUrl = book ? await bookArt(t.bookId!) : nd.coverUrl(t.song?.coverArt, 600);
   if (artworkUrl && current()?.key === t.key) player.updateLockScreenMetadata({ ...meta, artworkUrl });
 }

@@ -12,7 +12,7 @@ import { Cover } from '../components/ui';
 import { usePlaylists } from '../data';
 import { download, removeKeys, useDownloads } from '../downloads';
 import { nd } from '../navidrome';
-import { addLast, addNext, current, getPlayer, getVolume, next, pause, prev, seek, setVolume, skip, songTrack, toggle, usePlayer, type Track } from '../player';
+import { addLast, addNext, current, getPlayer, getVolume, next, pause, prev, seek, setVolume, skip, songTrack, toggle, usePlayer, usePlayerWith, type Track } from '../player';
 import { refreshKeys } from '../store';
 import { atTime, useBookText } from '../booktext';
 import { readAt } from '../read';
@@ -236,9 +236,24 @@ function BookPlayer({ t }: { t: Track }) {
   );
 }
 
+/** the scrubber and clock: the only part of the music player that changes on every tick */
+function Progress({ k }: { k: ReturnType<typeof useTint> }) {
+  const time = usePlayerWith((p) => p.time);
+  const duration = usePlayerWith((p) => p.duration);
+  return (
+    <View>
+      <Scrubber value={duration ? time / duration : 0} onSeek={(x) => seek(x * duration)} color={k.text} track={k.track} label="position" valueText={`${mmss(time)} of ${mmss(duration)}`} step={duration ? 10 / duration : 0.05} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: -4 }}>
+        <Text style={{ fontFamily: F.sans, fontSize: 12, color: k.muted, fontVariant: ['tabular-nums'] }}>{mmss(time)}</Text>
+        <Text style={{ fontFamily: F.sans, fontSize: 12, color: k.muted, fontVariant: ['tabular-nums'] }}>-{mmss(duration - time)}</Text>
+      </View>
+    </View>
+  );
+}
+
 function MusicPlayer({ t }: { t: Track }) {
   const { c } = useTheme();
-  const s = usePlayer();
+  const playing = usePlayerWith((p) => p.playing);
   const inset = useSafeAreaInsets();
   const k = useTint(t.song?.albumId ?? t.key);
   const [favs, setFavs] = useState<Record<string, boolean>>({});
@@ -249,7 +264,7 @@ function MusicPlayer({ t }: { t: Track }) {
   };
   const [menu, setMenu] = useState<'main' | 'playlists' | null>(null);
   const [lyrics, setLyrics] = useState(false);
-  const vol = getVolume();
+  const [vol, setVol] = useState(getVolume);
   return (
     <View style={{ flex: 1, backgroundColor: k.bg, paddingHorizontal: 28, paddingTop: 10, paddingBottom: inset.bottom + 10, gap: 20 }}>
       <Pressable accessibilityRole="button" onPress={() => router.back()} accessibilityLabel="close" hitSlop={{ top: 12, bottom: 12 }} style={{ alignItems: 'center', paddingVertical: 6 }}>
@@ -279,22 +294,16 @@ function MusicPlayer({ t }: { t: Track }) {
           <Icon name="more" size={18} color={k.text} />
         </Pressable>
       </View>
-      <View>
-        <Scrubber value={s.duration ? s.time / s.duration : 0} onSeek={(x) => seek(x * s.duration)} color={k.text} track={k.track} label="position" valueText={`${mmss(s.time)} of ${mmss(s.duration)}`} step={s.duration ? 10 / s.duration : 0.05} />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: -4 }}>
-          <Text style={{ fontFamily: F.sans, fontSize: 12, color: k.muted, fontVariant: ['tabular-nums'] }}>{mmss(s.time)}</Text>
-          <Text style={{ fontFamily: F.sans, fontSize: 12, color: k.muted, fontVariant: ['tabular-nums'] }}>-{mmss(s.duration - s.time)}</Text>
-        </View>
-      </View>
+      <Progress k={k} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20 }}>
         <Btn name="prev" label="previous" onPress={prev} color={k.text} size={32} />
-        <Btn name={s.playing ? 'pause' : 'play'} label={s.playing ? 'pause' : 'play'} onPress={toggle} color={k.text} size={46} />
+        <Btn name={playing ? 'pause' : 'play'} label={playing ? 'pause' : 'play'} onPress={toggle} color={k.text} size={46} />
         <Btn name="skip" label="next" onPress={() => next()} color={k.text} size={32} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Icon name="volLow" size={16} color={k.muted} />
         <View style={{ flex: 1 }}>
-          <Scrubber value={vol} onSeek={setVolume} color={k.muted} track={k.track} label="volume" step={0.1} />
+          <Scrubber value={vol} onSeek={(v) => (setVolume(v), setVol(v))} color={k.muted} track={k.track} label="volume" step={0.1} />
         </View>
         <Icon name="volHigh" size={16} color={k.muted} />
       </View>
@@ -319,7 +328,7 @@ function MusicPlayer({ t }: { t: Track }) {
 
 function SongMenu({ t, fav, star, menu, setMenu }: { t: Track; fav: boolean; star: () => void; menu: 'main' | 'playlists' | null; setMenu: (m: 'main' | 'playlists' | null) => void }) {
   const { c } = useTheme();
-  const s = usePlayer();
+  const sleep = usePlayerWith((p) => p.sleep);
   const dl = useDownloads();
   const lists = usePlaylists();
   const song = t.song!;
@@ -356,7 +365,7 @@ function SongMenu({ t, fav, star, menu, setMenu }: { t: Track; fav: boolean; sta
         ? { icon: 'downloaded', label: 'remove download', onPress: () => removeKeys([t.key]) }
         : { icon: 'download', label: dl.busy.has(t.key) ? 'downloading…' : 'download', onPress: () => download(t.key, nd.downloadUrl(song.id), song.suffix ?? 'mp3', `song:${song.id}`, t.title).catch(() => {}) },
       { icon: 'share', label: 'share', onPress: () => Share.share({ message: [t.title, t.artist, t.album].filter(Boolean).join(' · ') }).catch(() => {}) },
-      { icon: 'moon', label: 'sleep timer', detail: sleepLabel(s.sleep) ?? 'off', on: !!s.sleep, onPress: () => pickSleep(false) },
+      { icon: 'moon', label: 'sleep timer', detail: sleepLabel(sleep) ?? 'off', on: !!sleep, onPress: () => pickSleep(false) },
     ],
   ];
   const groups = all.filter((g) => g.length);
@@ -383,8 +392,7 @@ function SongMenu({ t, fav, star, menu, setMenu }: { t: Track; fav: boolean; sta
 }
 
 export default function PlayerScreen() {
-  const s = usePlayer();
-  const t = current(s);
+  const t = usePlayerWith(current);
   const { c } = useTheme();
   if (!t) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   return t.kind === 'book' ? <BookPlayer t={t} /> : <MusicPlayer t={t} />;

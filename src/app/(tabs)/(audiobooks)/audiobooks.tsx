@@ -8,7 +8,7 @@ import { Cover, ErrorBox, Screen, useUi } from '../../../components/ui';
 import { useAudiobook, useAudiobooks, useAudioQueue } from '../../../data';
 import { percent } from '../../../format';
 import { listen } from '../../../play';
-import { current, usePlayer } from '../../../player';
+import { current, usePlayerWith } from '../../../player';
 import { F, fs, useTheme } from '../../../theme';
 
 function Lane({ label, right, value, color }: { label: string; right: string; value: number; color: string }) {
@@ -30,13 +30,13 @@ function Current({ id }: { id: number }) {
   const u = useUi();
   const { c } = useTheme();
   const res = useAudiobook(id);
-  const player = usePlayer();
+  const t = usePlayerWith(current);
+  const time = usePlayerWith((p) => Math.floor(p.time / 30) * 30);
   const b = res.data;
   if (!b) return null;
-  const t = current(player);
   const mine = t?.kind === 'book' && t.bookId === id;
   const before = (b.tracks ?? []).slice(0, mine ? t!.n! - 1 : 0).reduce((a, x) => a + x.seconds, 0);
-  const listened = mine ? (before + player.time) / Math.max(1, b.seconds) : (b.resume?.progress ?? 0);
+  const listened = mine ? (before + time) / Math.max(1, b.seconds) : (b.resume?.progress ?? 0);
   const kindle = b.resume?.progress ?? 0;
   const gap = Math.abs(listened - kindle);
   return (
@@ -58,8 +58,7 @@ export default function Audiobooks() {
   const lib = useLibrary('listen');
   const res = useAudiobooks();
   const queue = useAudioQueue();
-  const player = usePlayer();
-  const t = current(player);
+  const t = usePlayerWith(current);
   const top = t?.kind === 'book' ? t.bookId : res.data?.[0]?.id;
   const ticked = (queue.data ?? []).filter((q) => q.kind === 'listening' || q.kind === 'tapped');
   return (
