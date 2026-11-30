@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { Insights } from '../../api';
 import { swatch } from '../art';
+import { Card, Tiles } from './cards';
+import { Fanfic } from './fanficstats';
 import { openBook } from '../bits';
 import { Chips, Cover, Empty, ErrorBox, useUi } from '../ui';
 import { useDay, useInsights } from '../../data';
@@ -9,41 +11,14 @@ import { readJson, writeJson } from '../../files';
 import { count, seconds } from '../../format';
 import { F, fs, mix, useTheme } from '../../theme';
 
-const SECTIONS = ['week', 'month', 'year', 'habits'] as const;
+const SECTIONS = ['week', 'month', 'year', 'habits', 'fanfic'] as const;
 type Section = (typeof SECTIONS)[number];
-const TITLES: Record<Section, string> = { week: 'this week', month: 'this month', year: 'this year', habits: 'habits' };
+const TITLES: Record<Section, string> = { week: 'this week', month: 'this month', year: 'this year', habits: 'habits', fanfic: 'fanfic' };
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const MONTH_NAMES = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const DAY_NAMES = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-
-function Tiles({ items }: { items: [string, string][] }) {
-  const { c } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', gap: 10 }}>
-      {items.map(([value, label]) => (
-        <View key={label} style={{ flex: 1, borderRadius: 16, backgroundColor: c.panel, padding: 12 }}>
-          <Text style={{ fontFamily: F.black, fontSize: fs(21), color: c.text }}>{value}</Text>
-          <Text style={{ fontFamily: F.sans, fontSize: fs(12), color: c.muted }}>{label}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function Card({ title, right, children }: { title: string; right?: string; children: React.ReactNode }) {
-  const { c } = useTheme();
-  return (
-    <View style={{ borderRadius: 18, backgroundColor: c.panel, padding: 16, gap: 12 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text accessibilityRole="header" style={{ fontFamily: F.heavy, fontSize: fs(15), color: c.text }}>{title}</Text>
-        {right ? <Text style={{ fontFamily: F.sans, fontSize: fs(12), color: c.muted }}>{right}</Text> : null}
-      </View>
-      {children}
-    </View>
-  );
-}
 
 function Legend({ items }: { items: [string, string][] }) {
   const { c } = useTheme();
@@ -285,7 +260,8 @@ export function StatsBody() {
   const [year, setYear] = useState(new Date().getFullYear());
   const [order, setOrder] = useState<Section[]>(() => {
     const saved = readJson<Section[]>('stats-order.json', [...SECTIONS]);
-    return saved.length === SECTIONS.length && SECTIONS.every((x) => saved.includes(x)) ? saved : [...SECTIONS];
+    const kept = saved.filter((x) => SECTIONS.includes(x));
+    return [...kept, ...SECTIONS.filter((x) => !kept.includes(x))];
   });
   const [editing, setEditing] = useState(false);
   const shift = (i: number, d: number) => {
@@ -322,7 +298,7 @@ export function StatsBody() {
               </View>
             ) : null}
           </View>
-          {editing ? null : sec === 'week' ? <Week s={s} /> : sec === 'month' ? <Month s={s} /> : sec === 'year' ? <Year year={year} setYear={setYear} /> : <Habits s={s} />}
+          {editing ? null : sec === 'week' ? <Week s={s} /> : sec === 'month' ? <Month s={s} /> : sec === 'year' ? <Year year={year} setYear={setYear} /> : sec === 'habits' ? <Habits s={s} /> : <Fanfic />}
         </View>
       ))}
     </>
