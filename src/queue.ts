@@ -36,3 +36,14 @@ export function afterEnd(index: number, length: number, repeat: Repeat): number 
 
 /** where a manual or crossfaded next goes: repeat-one still moves on */
 export const nextIndex = (index: number, length: number, repeat: Repeat) => afterEnd(index, length, repeat === 'one' ? 'all' : repeat);
+
+export type RemoteCommand = { command: 'next' } | { command: 'previous' } | { command: 'shuffle'; on: boolean } | { command: 'repeat'; mode: Repeat };
+
+/** a lock screen or carplay button as sent by the native side; anything unexpected is dropped */
+export function remoteCommand(e: unknown): RemoteCommand | null {
+  const x = (e ?? {}) as Record<string, unknown>;
+  if (x.command === 'next' || x.command === 'previous') return { command: x.command };
+  if (x.command === 'shuffle' && typeof x.on === 'boolean') return { command: 'shuffle', on: x.on };
+  if (x.command === 'repeat' && (x.mode === 'off' || x.mode === 'all' || x.mode === 'one')) return { command: 'repeat', mode: x.mode };
+  return null;
+}

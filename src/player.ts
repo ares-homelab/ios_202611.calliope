@@ -8,7 +8,8 @@ import { localFile } from './downloads';
 import { readJson, writeJson } from './files';
 import { nd, type Song } from './navidrome';
 import { refreshQueue } from './fresh';
-import { afterEnd, nextIndex as nextAt, shuffleRest, startShuffled, unshuffle, type Repeat } from './queue';
+import { afterEnd, nextIndex as nextAt, remoteCommand, shuffleRest, startShuffled, unshuffle, type Repeat } from './queue';
+import { remote } from './remote';
 import { perform } from './store';
 import { getPrefs } from './theme';
 
@@ -519,3 +520,19 @@ export function setVolume(v: number) {
   set({});
 }
 export const getVolume = () => userVolume;
+
+let modes = '';
+listeners.add(() => {
+  const m = `${state.shuffle}:${state.repeat}`;
+  if (m === modes) return;
+  modes = m;
+  remote?.setModes(state.shuffle, state.repeat);
+});
+remote?.setModes(state.shuffle, state.repeat);
+remote?.addListener('onCommand', (e) => {
+  const c = remoteCommand(e);
+  if (c?.command === 'next') next();
+  else if (c?.command === 'previous') prev();
+  else if (c?.command === 'shuffle') setShuffle(c.on);
+  else if (c?.command === 'repeat') setRepeat(c.mode);
+});
