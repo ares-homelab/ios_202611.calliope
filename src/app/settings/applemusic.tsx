@@ -95,7 +95,8 @@ export default function AppleMusicImport() {
       </View>
     );
   else if (error) body = <ErrorBox error={error} onRetry={() => (setError(null), load())} />;
-  else if (all && !rows.length) body = <Empty>no playlists in your apple music library on this iphone. turn on sync library in settings → apps → music.</Empty>;
+  else if (!all) body = <Text style={u.muted}>reading your playlists…</Text>;
+  else if (!rows.length) body = <Empty>no playlists in your apple music library on this iphone. turn on sync library in settings → apps → music.</Empty>;
   else
     body = rows.map((r, i) => {
       const ids = r.isFolder ? inside(rows, i) : [r.p.id];
