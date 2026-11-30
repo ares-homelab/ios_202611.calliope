@@ -75,6 +75,20 @@ export type ReadInfo = {
 };
 export type FanficDetail = FanficBook & { description?: string | null; tags?: string[]; formats?: string[] };
 
+export type FanficGroup = { name: string; fandom?: string | null; works: number; finished: number; words: number; words_read: number; seconds: number; last_read?: string | null };
+export type FanficStats = {
+  works: number;
+  finished: number;
+  words_read: number;
+  seconds: number;
+  days: number;
+  streak: number;
+  longest_streak: number;
+  days_30: number;
+  fandoms: FanficGroup[];
+  relationships: FanficGroup[];
+};
+
 export type ListInfo = { name: string; calliope?: number; fanfic?: number };
 
 export type BookDetail = Book & {
@@ -362,6 +376,7 @@ export const api = {
   home: () => request<Home>('/home'),
   books: () => request<Book[]>('/books'),
   fanficBooks: () => request<FanficBook[]>('/fanfic/books'),
+  fanficStats: () => request<FanficStats>('/fanfic/stats'),
   lists: () => request<ListInfo[]>('/lists'),
   articles: () => request<Article[]>('/articles'),
   article: (id: number) => request<ArticleText>(`/articles/${id}`),

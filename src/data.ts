@@ -5,6 +5,7 @@ import { useResource } from './store';
 export const useHome = () => useResource('home', api.home);
 export const useBooks = () => useResource('books', api.books);
 export const useFanficBooks = () => useResource('fanfic/books', api.fanficBooks);
+export const useFanficStats = () => useResource('fanfic/stats', api.fanficStats);
 export const useLists = () => useResource('lists', api.lists);
 export const useArticles = () => useResource('articles', api.articles);
 export const useArticle = (id: number) => useResource(`article/${id}`, () => api.article(id));
