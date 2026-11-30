@@ -21,6 +21,8 @@ export const useBookHighlights = (id: number) => useResource(`highlights/${id}`,
 export const useHighlights = () => useResource('highlights', () => api.highlights());
 export const useLookup = (id: number) => useResource(`lookup/${id}`, () => api.lookup(id));
 export const useIssues = () => useResource('issues', api.issues);
+export const useVocab = () => useResource('vocab', api.vocab);
+export const useQuotes = () => useResource('quotes', api.quotes);
 export const useAudiobooks = () => useResource('audiobooks', api.audiobooks);
 export const useAudiobook = (id: number) => useResource(`audiobook/${id}`, () => api.audiobook(id));
 export const useAudioQueue = () => useResource('audioqueue', api.audioQueue);
