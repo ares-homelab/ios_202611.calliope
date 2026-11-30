@@ -3,6 +3,7 @@ import { Alert, Linking, Pressable, Text, View } from 'react-native';
 import { api, authHeaders } from '../../../../api';
 import { voiceOf } from '../../../../components/bits';
 import { Icon } from '../../../../components/icon';
+import { Marquee } from '../../../../components/marquee';
 import { BackBar, Button, Cover, ErrorBox, Screen, useUi } from '../../../../components/ui';
 import { useAudiobook } from '../../../../data';
 import { download, groupState, removeGroup, useDownloads } from '../../../../downloads';
@@ -89,7 +90,7 @@ export default function AudiobookScreen() {
                   <Pressable accessibilityRole="button" key={x.n} onPress={() => playBook(b.id, { track: x.n, seconds: 0 })} style={({ pressed }) => [u.row, u.line, { gap: 14, paddingVertical: 11, opacity: pressed ? 0.7 : 1 }]}>
                     <Text style={{ width: 24, fontFamily: F.sans, fontSize: fs(14), color: on ? c.accent : c.muted }}>{x.n}</Text>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontFamily: on ? F.heavy : F.sansBold, fontSize: fs(15), color: on ? c.accent : c.text }}>{x.title}</Text>
+                      <Marquee style={{ fontFamily: on ? F.heavy : F.sansBold, fontSize: fs(15), color: on ? c.accent : c.text }}>{x.title}</Marquee>
                       <Text style={u.muted}>{hm(x.seconds / 3600)}</Text>
                     </View>
                     {dl.saved[`b:${id}:${x.n}`] ? <Icon name="downloaded" size={18} color={c.muted} /> : null}

@@ -1,4 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
+import { Marquee } from '../../components/marquee';
 import { useState } from 'react';
 import { ActionSheetIOS, Alert, Pressable, Text, View } from 'react-native';
 import { WORKFLOWS, type Workflow } from '../../api';
@@ -89,7 +90,7 @@ function CalliopePage({ id }: { id: number }) {
         <View style={{ flexDirection: 'row', gap: 18, alignItems: 'flex-end' }}>
           <Cover id={id} title={b.title} author={b.authors[0]} hasCover={b.has_cover} width={118} height={177} shadow />
           <View style={{ flex: 1, gap: 6, paddingBottom: 4 }}>
-            <Text accessibilityRole="header" style={{ fontFamily: F.serifBold, fontSize: fs(28), lineHeight: fs(30), color: c.text }}>{b.title}</Text>
+            <Marquee accessibilityRole="header" style={{ fontFamily: F.serifBold, fontSize: fs(28), lineHeight: fs(30), color: c.text }}>{b.title}</Marquee>
             <Text style={[u.soft, { fontSize: fs(14) }]}>{[authors(b.authors), b.year].filter(Boolean).join(' · ')}</Text>
             <Text style={u.muted}>
               {[pages ? count(pages, 'page') : null, language, b.series ? `${b.series}${b.series_index ? ` ${b.series_index}` : ''}` : null, pinned ? 'pinned' : null]

@@ -18,6 +18,7 @@ import { atTime, useBookText } from '../booktext';
 import { readAt } from '../read';
 import { F, fs, LINE, usePrefs, useTheme } from '../theme';
 import { ReaderPanel, Runs, tint, useReaderTint } from '../components/reader';
+import { Marquee } from '../components/marquee';
 
 async function readFromHere(t: Track) {
   try {
@@ -148,12 +149,12 @@ function BookPlayer({ t }: { t: Track }) {
         <Btn name="down" label="close" onPress={() => router.back()} color={k.text} />
         <Cover id={t.bookId} title={t.album ?? ''} width={34} height={50} radius={4} plain />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={{ fontFamily: F.heavy, fontSize: fs(14), color: k.text }}>
+          <Marquee style={{ fontFamily: F.heavy, fontSize: fs(14), color: k.text }}>
             {t.album}
-          </Text>
-          <Text numberOfLines={1} style={{ fontFamily: F.sans, fontSize: fs(12), color: k.muted }}>
+          </Marquee>
+          <Marquee style={{ fontFamily: F.sans, fontSize: fs(12), color: k.muted }}>
             {t.title} · {t.artist}
-          </Text>
+          </Marquee>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="read from here" onPress={() => readFromHere(t)} hitSlop={2} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="book" size={21} color={k.text} />
@@ -280,12 +281,12 @@ function MusicPlayer({ t }: { t: Track }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: lyrics ? 12 : 8 }}>
         {lyrics ? <Art id={t.song?.coverArt} seed={t.song?.albumId ?? t.key} size={52} radius={6} /> : null}
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={{ fontFamily: F.heavy, fontSize: fs(22), color: k.text }}>
+          <Marquee style={{ fontFamily: F.heavy, fontSize: fs(22), color: k.text }}>
             {t.title}
-          </Text>
-          <Text numberOfLines={1} style={{ fontFamily: F.sans, fontSize: fs(18), color: k.muted }}>
+          </Marquee>
+          <Marquee style={{ fontFamily: F.sans, fontSize: fs(18), color: k.muted }}>
             {t.artist}
-          </Text>
+          </Marquee>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel={fav ? 'remove from favorites' : 'favorite'} onPress={star} hitSlop={4} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: k.chip, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="heart" size={18} color={fav ? c.accent : k.text} filled={fav} />
@@ -373,12 +374,12 @@ function SongMenu({ t, fav, star, menu, setMenu }: { t: Track; fav: boolean; sta
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <Art id={song.coverArt} seed={song.albumId ?? t.key} size={48} radius={6} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} style={{ fontFamily: F.heavy, fontSize: fs(16), color: c.text }}>
+        <Marquee style={{ fontFamily: F.heavy, fontSize: fs(16), color: c.text }}>
           {menu === 'playlists' ? 'add to a playlist' : t.title}
-        </Text>
-        <Text numberOfLines={1} style={{ fontFamily: F.sans, fontSize: fs(13), color: c.muted }}>
+        </Marquee>
+        <Marquee style={{ fontFamily: F.sans, fontSize: fs(13), color: c.muted }}>
           {menu === 'playlists' ? t.title : [t.artist, t.album].filter(Boolean).join(' · ')}
-        </Text>
+        </Marquee>
       </View>
     </View>
   );

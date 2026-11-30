@@ -10,6 +10,7 @@ import { openBook } from './bits';
 import { Icon } from './icon';
 import { openShelf, RandomButton, ShelfLink, shelfBooks, type Library, type Mode } from './shelf';
 import { Button, Chips, Cover, SectionHead, useUi } from './ui';
+import { Marquee } from './marquee';
 
 /** sections, shelves and lists of the library; listening shows only those with audio, with their audio counts */
 export function Shelves({ lib, mode }: { lib: Library; mode: Mode }) {
@@ -70,9 +71,9 @@ function Continue({ lib }: { lib: Library }) {
       <Cover id={id} lib={which} title={t} hasCover={item?.has_cover ?? true} width={80} height={118} radius={6} />
       <View style={{ flex: 1, gap: 7 }}>
         <Text style={{ fontFamily: F.sansBold, fontSize: fs(12), color: c.accent }}>{usePhone ? 'continue on the iphone' : 'continue · from the kindle'}</Text>
-        <Text style={{ fontFamily: F.heavy, fontSize: fs(17), lineHeight: fs(20), color: c.text }} numberOfLines={2}>
+        <Marquee style={{ fontFamily: F.heavy, fontSize: fs(17), lineHeight: fs(20), color: c.text }}>
           {t}
-        </Text>
+        </Marquee>
         <Text style={u.muted}>{percent(share)}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={`read ${t}`} onPress={() => openReader(which, id)} hitSlop={5} style={{ marginTop: 'auto', alignSelf: 'flex-start', height: 34, paddingHorizontal: 18, borderRadius: 17, backgroundColor: c.accent, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Icon name="book" size={16} color={c.onAccent} />

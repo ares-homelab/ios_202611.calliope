@@ -6,6 +6,7 @@ import { Icon } from '../components/icon';
 import { Chip } from '../components/ui';
 import { clearUpNext, current, jump, removeAt, usePlayer } from '../player';
 import { F, fs, useTheme } from '../theme';
+import { Marquee } from '../components/marquee';
 
 export default function Queue() {
   const { c } = useTheme();
@@ -33,12 +34,12 @@ export default function Queue() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 }}>
               <TrackArt t={t} size={48} />
               <View style={{ flex: 1 }}>
-                <Text numberOfLines={1} style={{ fontFamily: F.heavy, fontSize: fs(15), color: c.text }}>
+                <Marquee style={{ fontFamily: F.heavy, fontSize: fs(15), color: c.text }}>
                   {t.title}
-                </Text>
-                <Text numberOfLines={1} style={{ fontFamily: F.sans, fontSize: fs(13), color: c.muted }}>
+                </Marquee>
+                <Marquee style={{ fontFamily: F.sans, fontSize: fs(13), color: c.muted }}>
                   {book ? `${t.album} · ${mmss(s.time)}` : t.artist}
-                </Text>
+                </Marquee>
               </View>
             </View>
           </>
@@ -48,13 +49,13 @@ export default function Queue() {
           <Pressable accessibilityRole="button" key={`${x.key}-${i}`} onPress={() => jump(i)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, opacity: pressed ? 0.6 : 1 })}>
             {book ? null : <TrackArt t={x} size={44} />}
             <View style={{ flex: 1 }}>
-              <Text numberOfLines={1} style={{ fontFamily: F.sansBold, fontSize: fs(15), color: c.text }}>
+              <Marquee style={{ fontFamily: F.sansBold, fontSize: fs(15), color: c.text }}>
                 {x.title}
-              </Text>
-              <Text numberOfLines={1} style={{ fontFamily: F.sans, fontSize: fs(12), color: c.muted }}>
+              </Marquee>
+              <Marquee style={{ fontFamily: F.sans, fontSize: fs(12), color: c.muted }}>
                 {x.smart ? 'smart shuffle · ' : ''}
                 {book ? `${Math.round(x.duration / 60)} min` : x.artist}
-              </Text>
+              </Marquee>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="remove from queue" onPress={() => removeAt(i)} hitSlop={8} style={{ padding: 6 }}>
               <Icon name="close" size={18} color={c.muted} />

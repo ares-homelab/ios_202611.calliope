@@ -13,6 +13,7 @@ import { nd, type Album, type Song } from '../../../../navidrome';
 import { playSongs } from '../../../../play';
 import { useResource } from '../../../../store';
 import { F, fs, S, useTheme } from '../../../../theme';
+import { Marquee } from '../../../../components/marquee';
 
 const single = (a: Album) => (a.releaseTypes?.length ? a.releaseTypes.some((t) => /single|ep/i.test(t)) : (a.songCount ?? 0) <= 3);
 
@@ -41,7 +42,7 @@ export default function ArtistScreen() {
       {image ? <Image source={{ uri: image }} cachePolicy="disk" contentFit="cover" transition={160} style={{ position: 'absolute', inset: 0 }} /> : null}
       <View style={{ position: 'absolute', inset: 0, experimental_backgroundImage: `linear-gradient(to bottom, ${c.bg}00 45%, ${c.bg}CC 80%, ${c.bg} 100%)` }} />
       <View style={{ paddingHorizontal: S.page, gap: 2 }}>
-        <Text accessibilityRole="header" numberOfLines={2} style={{ fontFamily: F.black, fontSize: fs(34), color: c.text }}>{a?.name ?? ''}</Text>
+        <Marquee accessibilityRole="header" style={{ fontFamily: F.black, fontSize: fs(34), color: c.text }}>{a?.name ?? ''}</Marquee>
         {a ? <Text style={u.muted}>{`${count(albums.length, 'release')} · ${songs.data ? count(all.length, 'song') : '… songs'} on ares`}</Text> : null}
       </View>
     </View>

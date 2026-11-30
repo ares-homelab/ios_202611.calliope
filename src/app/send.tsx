@@ -7,6 +7,7 @@ import { Button, Eyebrow, useUi } from '../components/ui';
 import { useFanficQueue } from '../data';
 import { perform, useOutbox } from '../store';
 import { F, fs, useTheme } from '../theme';
+import { Marquee } from '../components/marquee';
 
 const BUSY = ['queued', 'fetching'];
 
@@ -60,7 +61,7 @@ export default function Send() {
 
   const row = (key: string, title: string, sub: string, warn?: boolean) => (
     <View key={key} style={{ paddingVertical: 6 }}>
-      <Text numberOfLines={1} style={{ fontFamily: F.sansBold, fontSize: fs(15), color: c.text }}>{title}</Text>
+      <Marquee style={{ fontFamily: F.sansBold, fontSize: fs(15), color: c.text }}>{title}</Marquee>
       <Text numberOfLines={2} style={{ fontFamily: F.sans, fontSize: fs(12), color: warn ? c.warn : c.muted }}>{sub}</Text>
     </View>
   );

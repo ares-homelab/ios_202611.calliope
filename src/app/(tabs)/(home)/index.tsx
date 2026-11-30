@@ -9,6 +9,7 @@ import { listen, openContext } from '../../../play';
 import { current, remaining, useHistory, usePlayerWith, type Context } from '../../../player';
 import { refreshAll, useNet, useOutbox, type Pending } from '../../../store';
 import { F, fs, inkOn, S, useTheme } from '../../../theme';
+import { Marquee } from '../../../components/marquee';
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 
@@ -27,12 +28,12 @@ export function PickCard({ eyebrow, title, sub, color, onPress, width = 165 }: {
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ width, height: 152, borderRadius: 14, backgroundColor: color, padding: 12, justifyContent: 'space-between', opacity: pressed ? 0.85 : 1 })}>
       <Text style={{ fontFamily: F.sansBold, fontSize: fs(12), color: on.soft }}>{eyebrow}</Text>
       <View>
-        <Text numberOfLines={3} style={{ fontFamily: F.black, fontSize: fs(17), lineHeight: fs(19), color: on.ink }}>
+        <Marquee style={{ fontFamily: F.black, fontSize: fs(17), lineHeight: fs(19), color: on.ink }}>
           {title}
-        </Text>
-        <Text numberOfLines={2} style={{ marginTop: 6, fontFamily: F.sansBold, fontSize: fs(12), color: on.soft }}>
+        </Marquee>
+        <Marquee containerStyle={{ marginTop: 6 }} style={{ fontFamily: F.sansBold, fontSize: fs(12), color: on.soft }}>
           {sub}
-        </Text>
+        </Marquee>
       </View>
     </Pressable>
   );
@@ -43,9 +44,9 @@ function Recent({ h }: { h: Context }) {
   return (
     <Pressable accessibilityRole="button" onPress={() => openContext(h)} style={{ width: 108, gap: 6 }}>
       {h.kind === 'book' ? <Cover id={h.bookId} title={h.title} width={108} height={108} radius={10} plain /> : <Art id={h.coverArt} seed={h.id} size={108} radius={10} />}
-      <Text numberOfLines={2} style={{ fontFamily: F.sansMedium, fontSize: fs(13), color: c.text }}>
+      <Marquee style={{ fontFamily: F.sansMedium, fontSize: fs(13), color: c.text }}>
         {h.title}
-      </Text>
+      </Marquee>
     </Pressable>
   );
 }

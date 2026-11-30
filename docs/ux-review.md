@@ -137,3 +137,7 @@ offline (banner with what's saved, outbox listed, retried on its own), deleting 
 - decide the chart colour for "listening".
 
 checks: `npx tsc --noEmit` (0 errors), `npx eslint src --max-warnings 0` (0 problems), `npm test` (3 of 3 pass), `npx expo export --platform ios` (bundle built).
+
+## motion
+
+- **marquee titles** (30/11, #44): `src/components/marquee.tsx`. Titles, artists and albums stay on one line; when one overflows it holds 2.5 s, scrolls at 40 px/s, holds 1.8 s, fades back and repeats. Text that fits doesn't move. Reduce Motion: no scroll, ellipsis. Used in the player, its song sheet, mini player, queue, reader and read-along headers, home, music rows and tiles, library, shelves, audiobook chapters, artist and book headers, search, find new, articles and reading stats. Prose, status lines and release names (picked by their full text) keep wrapping.
