@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { download, groupState, removeGroup, useDownloads } from '../downloads';
 import { nd, type Album, type Song } from '../navidrome';
-import { addLast, addNext, current, songTrack, usePlayer } from '../player';
+import { addLast, addNext, current, songTrack, usePlayerWith } from '../player';
 import { F, fs, useTheme } from '../theme';
 import { mmss } from './controls';
 import { Art } from './art';
@@ -27,9 +27,8 @@ export function songMenu(s: Song) {
 export function SongRow({ s, n, art, sub, onPress }: { s: Song; n?: number; art?: boolean; sub?: string; onPress: () => void }) {
   const u = useUi();
   const { c } = useTheme();
-  const p = usePlayer();
+  const on = usePlayerWith((p) => current(p)?.song?.id === s.id);
   const dl = useDownloads();
-  const on = current(p)?.song?.id === s.id;
   return (
     <Pressable
       accessibilityRole="button"

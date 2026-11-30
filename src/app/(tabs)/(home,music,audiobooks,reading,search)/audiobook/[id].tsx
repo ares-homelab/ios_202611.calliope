@@ -8,7 +8,7 @@ import { useAudiobook } from '../../../../data';
 import { download, groupState, removeGroup, useDownloads } from '../../../../downloads';
 import { hm, percent } from '../../../../format';
 import { listen, playBook } from '../../../../play';
-import { current, usePlayer } from '../../../../player';
+import { current, usePlayerWith } from '../../../../player';
 import { F, fs, useTheme } from '../../../../theme';
 
 export default function AudiobookScreen() {
@@ -16,10 +16,9 @@ export default function AudiobookScreen() {
   const u = useUi();
   const { c } = useTheme();
   const res = useAudiobook(Number(id));
-  const player = usePlayer();
+  const t = usePlayerWith(current);
   const dl = useDownloads();
   const b = res.data;
-  const t = current(player);
   const playingN = t?.kind === 'book' && t.bookId === Number(id) ? t.n : b?.resume?.track;
   const keys = (b?.tracks ?? []).map((x) => `b:${id}:${x.n}`);
   const saved = groupState(dl, id, keys);

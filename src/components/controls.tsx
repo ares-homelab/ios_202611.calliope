@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
-import { setRate, setRepeat, setShuffle, setSleep, setSmart, usePlayer, type Sleep } from '../player';
+import { setRate, setRepeat, setShuffle, setSleep, setSmart, usePlayer, usePlayerWith, type Sleep } from '../player';
 import { nextRepeat, type Repeat } from '../queue';
 import { F, fs, useTheme } from '../theme';
 import { Icon } from './icon';
@@ -124,7 +124,7 @@ export function ModeButtons({ book }: { book: boolean }) {
 
 /** small icons on the player for the modes that are on; tapping opens the queue where they're changed */
 export function ModeBadges({ color, onPress }: { color: string; onPress: () => void }) {
-  const s = usePlayer();
+  const s = { shuffle: usePlayerWith((p) => p.shuffle), repeat: usePlayerWith((p) => p.repeat), smart: usePlayerWith((p) => p.smart), sleep: usePlayerWith((p) => p.sleep) };
   const on = [s.shuffle && 'shuffle', s.repeat !== 'off' && REPEAT_LABEL[s.repeat], s.smart && 'smart shuffle', s.sleep && `sleep timer ${sleepLabel(s.sleep)}`].filter(Boolean) as string[];
   if (!on.length) return <View style={{ flex: 1 }} />;
   return (

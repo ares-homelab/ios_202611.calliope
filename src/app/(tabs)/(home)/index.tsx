@@ -6,7 +6,7 @@ import { Avatar, Button, Cover, ErrorBox, Screen, SectionHead, useUi } from '../
 import { useAudiobooks, useHome, useMixes, useRecap } from '../../../data';
 import { clock, hm } from '../../../format';
 import { listen, openContext } from '../../../play';
-import { current, remaining, useHistory, usePlayer, type Context } from '../../../player';
+import { current, remaining, useHistory, usePlayerWith, type Context } from '../../../player';
 import { refreshAll, useNet, useOutbox, type Pending } from '../../../store';
 import { F, fs, inkOn, S, useTheme } from '../../../theme';
 
@@ -58,14 +58,14 @@ export default function Home() {
   const mixes = useMixes();
   const books = useAudiobooks();
   const history = useHistory();
-  const player = usePlayer();
+  const t = usePlayerWith(current);
+  const left = usePlayerWith((p) => (current(p)?.kind === 'book' ? Math.round(remaining(p) / 60) : 0));
   const net = useNet();
   const outbox = useOutbox();
   const offline = net.online === false;
   const h = home.data;
   const r = recap.data;
   const month = MONTHS[new Date().getMonth()];
-  const t = current(player);
   const lastBook = t?.kind === 'book' ? t : null;
   const ongoing = (books.data ?? []).find((b) => b.id !== lastBook?.bookId && b.resume && b.resume.progress > 0);
 
@@ -75,7 +75,7 @@ export default function Home() {
       key: 'book',
       eyebrow: 'continue · audiobook',
       title: lastBook.album ?? lastBook.title,
-      sub: `${hm(remaining(player) / 3600)} left · ${lastBook.title}`,
+      sub: `${hm(left / 60)} left · ${lastBook.title}`,
       color: swatch(String(lastBook.bookId)),
       onPress: () => listen(lastBook.bookId!),
     });
