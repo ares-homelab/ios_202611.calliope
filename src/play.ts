@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { Alert } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import { api, type Audiobook, type Mix } from './api';
 import { download, removeKeys, savedDownloads } from './downloads';
 import { staleDownloads } from './fresh';
 import { nd, type Album, type Song } from './navidrome';
-import { bookTracks, current, getPlayer, play, playQueue, refreshSongs, songTrack, type Context } from './player';
+import { bookTracks, current, getPlayer, play, playQueue, refreshSongs, saveSpot, seek, songTrack, spotOf, type Context } from './player';
+import { newest, SLACK, stamp } from './progress';
 
 export function playSongs(songs: Song[], index = 0, ctx?: Context, shuffle = false) {
   if (!songs.length) return;
@@ -64,23 +65,59 @@ export async function checkLibrary(force = false) {
   }
 }
 
-/** plays a book from where it stands: this iphone's own position when it is the loaded book, else kosync's (the kindle's) */
+/** the newer of this iphone's spot and ares's (kosync: Familiar, the Kindle, the reader) */
+const resumeOf = (id: number, b?: Audiobook) => {
+  const r = b?.resume && b.resume.source !== 'start' ? { track: b.resume.track, seconds: b.resume.seconds, at: stamp(b.resume.updated) } : null;
+  return newest(spotOf(id), [r], SLACK);
+};
+
+/** plays a book from where it stands: the most recent spot from this iphone, Familiar or the Kindle */
 export async function playBook(id: number, from?: { track: number; seconds: number }) {
   const s = getPlayer();
   const t = current(s);
-  if (!from && t?.kind === 'book' && t.bookId === id) return play();
-  let b: Audiobook;
+  const loaded = !from && t?.kind === 'book' && t.bookId === id;
+  let b: Audiobook | undefined;
   try {
     b = await api.audiobook(id);
   } catch (e) {
-    Alert.alert("can't start the audiobook", (e as Error).message);
-    return;
+    if (!loaded) {
+      Alert.alert("can't start the audiobook", (e as Error).message);
+      return;
+    }
   }
+  if (loaded) {
+    const win = resumeOf(id, b);
+    if (win && win !== spotOf(id) && (win.track !== t.n || Math.abs(win.seconds - s.time) > 5)) {
+      saveSpot(id, win);
+      if (win.track === t.n) seek(win.seconds);
+      else if (b) return startBook(b, win);
+    }
+    return play();
+  }
+  if (b) startBook(b, from ?? resumeOf(id, b) ?? { track: 1, seconds: 0 });
+}
+
+function startBook(b: Audiobook, at: { track: number; seconds: number }, autoplay = true) {
+  const id = b.id;
   const tracks = bookTracks(b);
   if (!tracks.length) return;
-  const at = from ?? (b.resume ? { track: b.resume.track, seconds: b.resume.seconds } : { track: 1, seconds: 0 });
-  playQueue(tracks, Math.max(0, Math.min(tracks.length - 1, at.track - 1)), at.seconds, { kind: 'book', id: String(id), title: b.title, sub: b.authors.join(', '), bookId: id });
+  playQueue(tracks, Math.max(0, Math.min(tracks.length - 1, at.track - 1)), at.seconds, { kind: 'book', id: String(id), title: b.title, sub: b.authors.join(', '), bookId: id }, undefined, autoplay);
 }
+
+/** back in the foreground with a book paused: catch up with a newer spot from Familiar or the Kindle */
+AppState.addEventListener('change', (a) => {
+  const t = current(getPlayer());
+  if (a === 'active' && t?.kind === 'book' && !getPlayer().playing) {
+    api.audiobook(t.bookId!).then((b) => {
+      const win = resumeOf(t.bookId!, b);
+      const now = current(getPlayer());
+      if (!win || win === spotOf(t.bookId!) || now?.key !== t.key || getPlayer().playing) return;
+      saveSpot(t.bookId!, win);
+      if (win.track === t.n) seek(win.seconds);
+      else startBook(b, win, false);
+    }, () => {});
+  }
+});
 
 export async function listen(id: number) {
   await playBook(id);
