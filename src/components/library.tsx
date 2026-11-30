@@ -9,7 +9,7 @@ import { openRandomArticle } from './articles';
 import { openBook } from './bits';
 import { Icon } from './icon';
 import { openShelf, RandomButton, ShelfLink, shelfBooks, type Library, type Mode } from './shelf';
-import { Chips, Cover, SectionHead, useUi } from './ui';
+import { Button, Chips, Cover, SectionHead, useUi } from './ui';
 
 /** sections, shelves and lists of the library; listening shows only those with audio, with their audio counts */
 export function Shelves({ lib, mode }: { lib: Library; mode: Mode }) {
@@ -112,6 +112,7 @@ export function LibraryBody({ lib }: { lib: Library }) {
           ))}
         </View>
       ) : null}
+      <Button label="send an ao3 link to the kindle" icon="kindle" kind="outline" onPress={() => router.push('/send')} />
       {articles.length ? (
         <View>
           <SectionHead title="articles" right="random" onPress={() => openRandomArticle(articles)} />

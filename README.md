@@ -23,6 +23,12 @@ Account → connections:
 
 Both live in the iPhone keychain (expo-secure-store). Plain http is allowed for `ares`, `*.ts.net` and local hosts (App Transport Security exceptions in `app.json`).
 
+## ao3 links to the kindle
+
+reading → library → "send an ao3 link to the kindle", or from any app's share sheet through a shortcut (the free Apple ID has no room for a share extension). The app posts the work to ares' AO3 queue (`POST /fanfic/queue`, `add`, or `update` for a work already fetched); `ao3fetch` fetches it into the fanfic library within 5 minutes and the kindle mirror delivers it. Offline, the request waits in the outbox.
+
+Shortcut "send to kindle": receive URLs and text from the share sheet → URL Encode the shortcut input → Open URLs `calliope://send?url=<encoded text>`. Turn on "show in share sheet". Only work links count (`/works/N`, chapter and collection links too); series and author pages don't.
+
 ## updates, build and install
 
 - JS changes ship over the air: merging to `main` runs `checks.yml`, then `ota.yml` publishes an EAS update on channel `production` (runtimeVersion = app version). The app checks on launch and when it comes to the foreground and applies the update when it goes to the background.

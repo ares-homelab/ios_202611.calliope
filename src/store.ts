@@ -102,7 +102,8 @@ export type Pending =
   | { kind: 'unmark'; id: string; book_id: number; label: string }
   | { kind: 'resolve'; item: string; book_id: number; label: string; definition: string | null; resolved: boolean }
   | { kind: 'vocab'; id: string; label: string; change: VocabChange }
-  | { kind: 'quote'; id: string; label: string; tags: string[] };
+  | { kind: 'quote'; id: string; label: string; tags: string[] }
+  | { kind: 'ao3'; work_id: number; action: 'add' | 'update'; label: string };
 
 // 'send' items queued by 0.4.0 and earlier are dropped: the mirror copies every book
 let outbox: Pending[] = readJson<Pending[]>('outbox.json', []).filter((p) => (p.kind as string) !== 'send');
@@ -126,7 +127,7 @@ export const useOutbox = () =>
 
 const same = (a: Pending, b: Pending) =>
   a.kind === b.kind &&
-  (a.kind === 'mark' ? b.kind === 'mark' && a.key === b.key : a.kind === 'unmark' ? b.kind === 'unmark' && a.id === b.id : a.kind === 'resolve' ? b.kind === 'resolve' && a.item === b.item : a.kind === 'pins' || ((a.kind === 'vocab' || a.kind === 'quote') && 'id' in b && a.id === b.id) || ('book_id' in a && 'book_id' in b && a.book_id === b.book_id && (a.kind !== 'readpos' || (b.kind === 'readpos' && a.lib === b.lib))));
+  (a.kind === 'mark' ? b.kind === 'mark' && a.key === b.key : a.kind === 'unmark' ? b.kind === 'unmark' && a.id === b.id : a.kind === 'resolve' ? b.kind === 'resolve' && a.item === b.item : a.kind === 'pins' || (a.kind === 'ao3' && b.kind === 'ao3' && a.work_id === b.work_id) || ((a.kind === 'vocab' || a.kind === 'quote') && 'id' in b && a.id === b.id) || ('book_id' in a && 'book_id' in b && a.book_id === b.book_id && (a.kind !== 'readpos' || (b.kind === 'readpos' && a.lib === b.lib))));
 
 const run = (p: Pending): Promise<unknown> =>
   p.kind === 'status'
@@ -147,7 +148,9 @@ const run = (p: Pending): Promise<unknown> =>
                   ? api.setVocab(p.id, p.change)
                   : p.kind === 'quote'
                     ? api.setQuote(p.id, p.tags)
-                    : Promise.resolve();
+                    : p.kind === 'ao3'
+                      ? api.fanficQueue([{ action: p.action, work_id: p.work_id }])
+                      : Promise.resolve();
 
 const marked = (p: Pending) => ('book_id' in p ? [`highlights/${p.book_id}`, `lookup/${p.book_id}`, 'highlights'] : []);
 
@@ -161,6 +164,7 @@ const AFTER: Record<Pending['kind'], (p: Pending) => string[]> = {
   resolve: marked,
   vocab: () => [],
   quote: () => [],
+  ao3: () => ['fanfic/status'],
 };
 
 type Pinnable = { section?: string; name: string; pinned?: boolean };
