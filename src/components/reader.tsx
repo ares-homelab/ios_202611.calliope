@@ -2,6 +2,7 @@ import { Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Note, Run } from '../api';
+import { paint, type Painted } from '../marks';
 import { F, fs, mix, COLORS, READER_SIZE, setReader, usePrefs, useTheme, type Spacing } from '../theme';
 import { swatch } from './art';
 
@@ -90,7 +91,7 @@ function font(base: string, r: Run) {
 }
 
 /** a block's inline runs: italic, bold, superscripts (digits as real superscript characters), links, note marks */
-export function Runs({ r, base, size, k, onNote }: { r: Run[]; base: string; size: number; k: Tint; onNote?: (key: string) => void }) {
+export function Runs({ r, base, size, k, onNote }: { r: Painted<Run>[]; base: string; size: number; k: Tint; onNote?: (key: string) => void }) {
   return (
     <>
       {r.map((x, j) => {
@@ -101,7 +102,13 @@ export function Runs({ r, base, size, k, onNote }: { r: Run[]; base: string; siz
             key={j}
             onPress={tap}
             suppressHighlighting={!tap}
-            style={{ fontFamily: x.note ? F.heavy : font(base, x), fontSize: x.sup && !digits ? size * 0.7 : undefined, color: tap ? k.text : undefined, textDecorationLine: x.href ? 'underline' : undefined }}
+            style={{
+              fontFamily: x.note ? F.heavy : font(base, x),
+              fontSize: x.sup && !digits ? size * 0.7 : undefined,
+              color: tap || x.m ? k.text : undefined,
+              textDecorationLine: x.href || x.m === 'underline' ? 'underline' : undefined,
+              backgroundColor: x.m === 'circle' ? k.mark : undefined,
+            }}
           >
             {digits ? [...x.t].map((c) => SUP[c]).join('') : x.t}
           </Text>
@@ -131,11 +138,12 @@ export function NoteSheet({ note, k, size, line, onClose }: { note: Note | null;
   );
 }
 
-type BlockProps = { kind: string; t: string; r?: Run[] | null; k: Tint; size: number; line: number; image?: { uri: string; headers?: Record<string, string> }; onNote?: (key: string) => void };
+type BlockProps = { kind: string; t: string; r?: Run[] | null; k: Tint; size: number; line: number; image?: { uri: string; headers?: Record<string, string> }; onNote?: (key: string) => void; marks?: Parameters<typeof paint>[2] };
 
-/** one block of a book or article: headings, paragraphs, quotes, list items, captions, images; runs when the api sends them */
-export function TextBlock({ kind, t, r, k, size, line, image, onNote }: BlockProps) {
-  const body = (base: string, sz: number) => (r?.length ? <Runs r={r} base={base} size={sz} k={k} onNote={onNote} /> : t);
+/** one block of a book or article: headings, paragraphs, quotes, list items, captions, images; runs when the api sends them; underlines and circles painted in */
+export function TextBlock({ kind, t, r, k, size, line, image, onNote, marks }: BlockProps) {
+  const runs = marks?.length ? paint(r?.length ? r : [{ t }], t, marks) : r;
+  const body = (base: string, sz: number) => (runs?.length ? <Runs r={runs} base={base} size={sz} k={k} onNote={onNote} /> : t);
   if (kind === 'img')
     return image ? <Image source={image} contentFit="contain" style={{ width: '100%', aspectRatio: 1.5 }} accessibilityLabel={t} /> : t ? <Text style={{ fontFamily: F.italic, fontSize: size * 0.8, color: k.muted }}>[{t}]</Text> : null;
   if (/^h[1-6]$/.test(kind) || kind === 'h') {

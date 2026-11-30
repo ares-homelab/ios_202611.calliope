@@ -5,14 +5,16 @@ import { openBook } from '../bits';
 import { Icon } from '../icon';
 import { Chips, Empty, ErrorBox, useUi } from '../ui';
 import { useHighlights } from '../../data';
+import { MARKS } from '../../marks';
 import { F, useTheme, fs } from '../../theme';
 
 type View_ = 'recent' | 'book' | 'kindle' | 'heard' | 'notes';
+type MarkFilter = 'any' | (typeof MARKS)[number]['kind'];
 
 function Item({ h, last, showBook }: { h: AnyHighlight; last: boolean; showBook: boolean }) {
   const u = useUi();
   const { c } = useTheme();
-  const meta = [h.kind === 'heard' ? 'heard' : null, showBook ? h.book_title : null, showBook ? h.authors : null, h.chapter, h.page && !h.chapter ? `p. ${h.page}` : null].filter(Boolean).join(' · ');
+  const meta = [h.mark ?? null, h.kind === 'heard' ? 'heard' : h.kind === 'phone' ? 'phone' : null, showBook ? h.book_title : null, showBook ? h.authors : null, h.chapter, h.page && !h.chapter ? `p. ${h.page}` : null].filter(Boolean).join(' · ');
   return (
     <View style={[{ gap: 10, paddingTop: 6, paddingBottom: 18 }, !last && u.line]}>
       {h.text ? (
@@ -32,6 +34,7 @@ function Item({ h, last, showBook }: { h: AnyHighlight; last: boolean; showBook:
           <Icon name="share" size={18} color={c.muted} />
         </Pressable>
       </View>
+      {h.definition ? <Text style={u.soft}>{h.definition}</Text> : null}
       {h.note ? (
         <View style={{ backgroundColor: c.panel, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12, flexDirection: 'row', gap: 8 }}>
           <Icon name="pencil" size={15} color={c.muted} />
@@ -48,15 +51,16 @@ export function HighlightsBody() {
   const res = useHighlights();
   const [view, setView] = useState<View_>('recent');
   const [query, setQuery] = useState('');
+  const [mark, setMark] = useState<MarkFilter>('any');
   const all = useMemo(() => (res.data?.highlights ?? []).filter((h) => h.kind !== 'bookmark'), [res.data]);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let out = all.filter((h) => (view !== 'notes' || h.note) && (view !== 'heard' || h.kind === 'heard') && (view !== 'kindle' || h.kind !== 'heard') && (!q || [h.text, h.note, h.book_title, h.authors].some((x) => x?.toLowerCase().includes(q))));
+    let out = all.filter((h) => (view !== 'notes' || h.note) && (view !== 'heard' || h.kind === 'heard') && (view !== 'kindle' || (h.kind !== 'heard' && h.kind !== 'phone')) && (mark === 'any' || h.mark === mark) && (!q || [h.text, h.note, h.book_title, h.authors].some((x) => x?.toLowerCase().includes(q))));
     out = [...out].sort((a, b) =>
       view === 'book' ? (a.book_title ?? '').localeCompare(b.book_title ?? '') || (a.page ?? 0) - (b.page ?? 0) : (b.created ?? '').localeCompare(a.created ?? ''),
     );
     return out;
-  }, [all, view, query]);
+  }, [all, view, query, mark]);
 
   return (
     <>
@@ -78,6 +82,7 @@ export function HighlightsBody() {
         value={view}
         onChange={setView}
       />
+      {all.some((h) => h.mark) ? <Chips<MarkFilter> items={[['any', 'any mark'], ...MARKS.map((m) => m.kind)]} value={mark} onChange={setMark} /> : null}
       {res.error ? <ErrorBox error={res.error} onRetry={res.refresh} stale={!!res.data} /> : null}
       <View>
         {shown.map((h, i) => {

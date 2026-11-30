@@ -18,6 +18,7 @@ export const useInsights = (year?: number) => useResource(`insights/${year ?? ''
 export const useDay = (date: string) => useResource(`day/${date}`, () => api.statsDay(date));
 export const useBookHighlights = (id: number) => useResource(`highlights/${id}`, () => api.bookHighlights(id));
 export const useHighlights = () => useResource('highlights', () => api.highlights());
+export const useLookup = (id: number) => useResource(`lookup/${id}`, () => api.lookup(id));
 export const useIssues = () => useResource('issues', api.issues);
 export const useAudiobooks = () => useResource('audiobooks', api.audiobooks);
 export const useAudiobook = (id: number) => useResource(`audiobook/${id}`, () => api.audiobook(id));

@@ -1,4 +1,5 @@
 import { getConfig } from './config';
+import type { MarkKind } from './marks';
 
 export type Workflow = 'TBR' | 'ONGOING' | 'READ' | 'DNF';
 export const WORKFLOWS: Workflow[] = ['TBR', 'ONGOING', 'READ', 'DNF'];
@@ -171,7 +172,14 @@ export type Highlight = {
   note: string | null;
   color: string | null;
   created: string | null;
+  /** reading mark: underline, circle, ?, !, summary, question (kindle note prefix or made on the phone) */
+  mark?: string | null;
+  doc?: number | null;
+  block?: number | null;
+  definition?: string | null;
+  resolved?: boolean;
 };
+export type NewMark = { mark: MarkKind; text?: string | null; note?: string | null; chapter?: string | null; doc?: number | null; block?: number | null; xpointer?: string | null };
 
 export type AnyHighlight = Highlight & { book_title?: string | null; authors?: string | null; calibre_id?: number | null };
 export type Highlights = { total: number; books: number; highlights: AnyHighlight[] };
@@ -369,6 +377,10 @@ export const api = {
   reading: () => request<Reading[]>('/reading'),
   bookHighlights: (id: number) => request<Highlight[]>(`/books/${id}/highlights`),
   highlights: (p: { q?: string; book_id?: number; notes?: boolean } = {}) => request<Highlights>(`/highlights${q(p)}`),
+  addMark: (id: number, m: NewMark) => request<Highlight>(`/books/${id}/marks`, { method: 'POST', body: JSON.stringify(m) }),
+  removeMark: (id: string) => request<{ ok: boolean }>(`/marks/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  lookup: (id: number) => request<Highlight[]>(`/books/${id}/lookup`),
+  resolve: (id: number, item: string, r: { definition?: string | null; resolved: boolean }) => put<Highlight>(`/books/${id}/lookup/${encodeURIComponent(item)}`, r),
   stats: (year?: number) => request<Stats>(`/stats${q({ year })}`),
   insights: (year?: number) => request<Insights>(`/stats/insights${q({ year })}`),
   statsDay: (date: string) => request<DayBook[]>(`/stats/day/${date}`),

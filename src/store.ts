@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
-import { api, Book, BookFull, Entry as PathEntry, EntryStatus, net, OfflineError, onNet, Path, pathKey, Pins, Section, sectionKey, Workflow, type Lib } from './api';
+import { api, Book, BookFull, Entry as PathEntry, EntryStatus, net, OfflineError, onNet, Path, pathKey, Pins, Section, sectionKey, Workflow, type Highlight, type Highlights, type Lib, type NewMark } from './api';
+import { LOOKUP } from './marks';
 import { clearDir, readJson, writeJson } from './files';
 
 type Entry = { data?: unknown; at?: number; error?: string; loading: boolean };
@@ -96,7 +97,10 @@ export type Pending =
   | { kind: 'status'; book_id: number; title: string; workflow: Workflow }
   | { kind: 'pins'; pins: Pins; label: string }
   | { kind: 'position'; book_id: number; title: string; track: number; seconds: number; listened: number }
-  | { kind: 'readpos'; lib: Lib; book_id: number; title: string; xpointer?: string | null; page?: number | null };
+  | { kind: 'readpos'; lib: Lib; book_id: number; title: string; xpointer?: string | null; page?: number | null }
+  | { kind: 'mark'; key: string; book_id: number; label: string; m: NewMark }
+  | { kind: 'unmark'; id: string; book_id: number; label: string }
+  | { kind: 'resolve'; item: string; book_id: number; label: string; definition: string | null; resolved: boolean };
 
 // 'send' items queued by 0.4.0 and earlier are dropped: the mirror copies every book
 let outbox: Pending[] = readJson<Pending[]>('outbox.json', []).filter((p) => (p.kind as string) !== 'send');
@@ -120,7 +124,7 @@ export const useOutbox = () =>
 
 const same = (a: Pending, b: Pending) =>
   a.kind === b.kind &&
-  (a.kind === 'pins' || ('book_id' in a && 'book_id' in b && a.book_id === b.book_id && (a.kind !== 'readpos' || (b.kind === 'readpos' && a.lib === b.lib))));
+  (a.kind === 'mark' ? b.kind === 'mark' && a.key === b.key : a.kind === 'unmark' ? b.kind === 'unmark' && a.id === b.id : a.kind === 'resolve' ? b.kind === 'resolve' && a.item === b.item : a.kind === 'pins' || ('book_id' in a && 'book_id' in b && a.book_id === b.book_id && (a.kind !== 'readpos' || (b.kind === 'readpos' && a.lib === b.lib))));
 
 const run = (p: Pending): Promise<unknown> =>
   p.kind === 'status'
@@ -131,13 +135,24 @@ const run = (p: Pending): Promise<unknown> =>
         ? api.position(p.book_id, { track: p.track, seconds: p.seconds, listened: p.listened })
         : p.kind === 'readpos'
           ? api.readPosition(p.lib, p.book_id, { xpointer: p.xpointer, page: p.page })
-          : Promise.resolve();
+          : p.kind === 'mark'
+            ? api.addMark(p.book_id, p.m)
+            : p.kind === 'unmark'
+              ? api.removeMark(p.id)
+              : p.kind === 'resolve'
+                ? api.resolve(p.book_id, p.item, { definition: p.definition, resolved: p.resolved })
+                : Promise.resolve();
+
+const marked = (p: Pending) => ('book_id' in p ? [`highlights/${p.book_id}`, `lookup/${p.book_id}`, 'highlights'] : []);
 
 const AFTER: Record<Pending['kind'], (p: Pending) => string[]> = {
   status: (p) => ['books', 'paths', 'sections', 'home', 'reading', 'stats/', `book/${'book_id' in p ? p.book_id : ''}`],
   pins: () => ['pins', 'paths', 'sections', 'home'],
   position: () => [],
   readpos: () => [],
+  mark: marked,
+  unmark: marked,
+  resolve: marked,
 };
 
 type Pinnable = { section?: string; name: string; pinned?: boolean };
@@ -165,9 +180,30 @@ function applyLocally(p: Pending) {
   }
 }
 
+function applyMarks(p: Pending) {
+  if (p.kind !== 'mark' && p.kind !== 'unmark' && p.kind !== 'resolve') return;
+  const lists = [`highlights/${p.book_id}`, `lookup/${p.book_id}`];
+  if (p.kind === 'mark') {
+    const h: Highlight = { id: `local-${p.key}`, kind: 'phone', chapter: p.m.chapter ?? null, page: null, text: p.m.text ?? null, note: p.m.note ?? null, color: null, created: new Date().toISOString(), mark: p.m.mark, doc: p.m.doc, block: p.m.block };
+    patch<Highlight[]>(lists[0], (hs) => [...hs, h]);
+    if (LOOKUP.includes(p.m.mark)) patch<Highlight[]>(lists[1], (hs) => [h, ...hs]);
+    return;
+  }
+  const edit = (h: Highlight) => (p.kind === 'resolve' && h.id === p.item ? { ...h, resolved: p.resolved, definition: p.resolved ? p.definition : null } : h);
+  const keep = (h: Highlight) => p.kind !== 'unmark' || h.id !== p.id;
+  for (const k of lists) patch<Highlight[]>(k, (hs) => hs.filter(keep).map(edit));
+  patch<Highlights>('highlights', (x) => ({ ...x, highlights: x.highlights.filter(keep).map(edit) }));
+}
+
 /** Runs a change on ares; when ares can't be reached it is applied locally and kept until the next sync. */
 export async function perform(p: Pending): Promise<'done' | 'queued'> {
   applyLocally(p);
+  applyMarks(p);
+  const waiting = p.kind === 'unmark' ? outbox.find((x) => x.kind === 'mark' && `local-${x.key}` === p.id) : undefined;
+  if (waiting) {
+    saveOutbox(outbox.filter((x) => x !== waiting));
+    return 'done';
+  }
   try {
     await run(p);
     await refreshKeys(...AFTER[p.kind](p));

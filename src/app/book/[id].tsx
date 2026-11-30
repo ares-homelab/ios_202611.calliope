@@ -4,6 +4,7 @@ import { ActionSheetIOS, Alert, Pressable, Text, View } from 'react-native';
 import { WORKFLOWS, type Workflow } from '../../api';
 import { openPath, openSection } from '../../components/bits';
 import { FanficPage } from '../../components/fanficpage';
+import { Lookup } from '../../components/lookup';
 import { ReadActions } from '../../components/readactions';
 import { Icon } from '../../components/icon';
 import { BackBar, Cover, Empty, ErrorBox, Eyebrow, IconButton, RowLink, Screen, Segmented, Tag, Tile, Tiles, useUi } from '../../components/ui';
@@ -154,6 +155,8 @@ function CalliopePage({ id }: { id: number }) {
           </View>
         ) : null}
 
+        <Lookup id={id} title={b.title} />
+
         {highlights.length ? (
           <View style={{ gap: 10 }}>
             <View style={[u.row, { justifyContent: 'space-between', alignItems: 'baseline' }]}>
@@ -168,7 +171,7 @@ function CalliopePage({ id }: { id: number }) {
               <View key={h.id} style={{ borderLeftWidth: 2, borderLeftColor: c.accent, paddingLeft: 14, paddingVertical: 2, gap: 6 }}>
                 {h.text ? <Text style={{ fontFamily: F.serif, fontSize: fs(18), lineHeight: fs(24), color: c.soft }}>{h.text}</Text> : null}
                 {h.note ? <Text style={[u.soft, { color: c.text }]}>{h.note}</Text> : null}
-                <Text style={u.muted}>{[h.chapter, h.page ? `p. ${h.page}` : null].filter(Boolean).join(' · ') || 'synced from koreader'}</Text>
+                <Text style={u.muted}>{[h.mark, h.chapter, h.page ? `p. ${h.page}` : null].filter(Boolean).join(' · ') || 'synced from koreader'}</Text>
               </View>
             ))}
           </View>

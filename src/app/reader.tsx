@@ -2,8 +2,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, FlatList, Modal, Pressable, ScrollView, Text, View, type ViewToken } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { api, type Lib, type Note, type ReadBlock, type ReadInfo } from '../api';
+import { api, type Highlight, type Lib, type Note, type ReadBlock, type ReadInfo } from '../api';
 import { Icon, type IconName } from '../components/icon';
+import { MarkSheet, type MarkPick } from '../components/marksheet';
 import { PdfPages } from '../components/pdf';
 import { NoteSheet, ReaderPanel, TextBlock, useReaderTint, type Tint } from '../components/reader';
 import { ErrorBox } from '../components/ui';
@@ -12,10 +13,12 @@ import { useDownloads } from '../downloads';
 import { readJson, writeJson } from '../files';
 import { playBook } from '../play';
 import { imageSource, markOf, offlineBook, saveMark, sendMark, setOpenReader, type At, type Mark } from '../read';
-import { useResource } from '../store';
+import { marginOf, marksAt } from '../marks';
+import { perform, useResource } from '../store';
 import { F, fs, LINE, usePrefs } from '../theme';
 
-type Item = { key: string; n: number; i: number; b?: ReadBlock; rule?: boolean };
+type Item = { key: string; n: number; i: number; b?: ReadBlock; rule?: boolean; summary?: boolean };
+type Pick = { n: number; i: number; b?: ReadBlock };
 type Win = { n: number; i: number; end: number };
 type Got = { blocks: ReadBlock[]; notes?: Record<string, Note> | null };
 
@@ -146,6 +149,8 @@ function Book({ info, saved, k, at }: { info: ReadInfo; saved?: ReadInfo; k: Tin
     }
   };
   const share = info.format === 'pdf' ? (cur.page ?? 1) / Math.max(1, info.pages ?? 1) : cur.s;
+  const marking = info.lib === 'calliope';
+  const marks = useResource(`highlights/${marking ? info.id : 'none'}`, () => (marking ? api.bookHighlights(info.id) : Promise.resolve([] as Highlight[]))).data;
   const [target, setTarget] = useState<At | null>(null);
 
   return (
@@ -168,7 +173,7 @@ function Book({ info, saved, k, at }: { info: ReadInfo; saved?: ReadInfo; k: Tin
       {info.format === 'pdf' ? (
         <PdfPages key={target?.page ?? 0} info={info} k={k} start={target?.page ?? start.page} onPage={(page) => onMark({ doc: 0, block: 0, s: page / Math.max(1, info.pages ?? 1), page })} />
       ) : (
-        <Flow key={target ? `${target.doc}-${target.block}` : 'start'} info={info} saved={saved} k={k} size={size} line={line} start={target?.doc ? { n: target.doc, i: target.block ?? 0 } : start} onMark={onMark} />
+        <Flow key={target ? `${target.doc}-${target.block}` : 'start'} info={info} saved={saved} k={k} size={size} line={line} start={target?.doc ? { n: target.doc, i: target.block ?? 0 } : start} onMark={onMark} marks={marking ? (marks ?? []) : null} />
       )}
       <View style={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: inset.bottom + 4, gap: 4 }}>
         <View style={{ height: 3, borderRadius: 2, backgroundColor: k.track }}>
@@ -192,13 +197,29 @@ function Book({ info, saved, k, at }: { info: ReadInfo; saved?: ReadInfo; k: Tin
   );
 }
 
-function Flow({ info, saved, k, size, line, start, onMark }: { info: ReadInfo; saved?: ReadInfo; k: Tint; size: number; line: number; start: { n: number; i: number }; onMark: (m: Omit<Mark, 'lib' | 'id' | 'title' | 'at'>) => void }) {
+function Flow({ info, saved, k, size, line, start, onMark, marks }: { info: ReadInfo; saved?: ReadInfo; k: Tint; size: number; line: number; start: { n: number; i: number }; onMark: (m: Omit<Mark, 'lib' | 'id' | 'title' | 'at'>) => void; marks: Highlight[] | null }) {
   const order = useMemo(() => info.chapters.map((c) => c.n), [info.chapters]);
   const [got, setGot] = useState<Record<number, Got>>({});
   const [note, setNote] = useState<Note | null>(null);
   const [win, setWin] = useState<Win>({ n: start.n, i: start.i, end: start.n });
   const [error, setError] = useState<string | null>(null);
+  const [pick, setPick] = useState<Pick | null>(null);
   const busy = useRef(new Set<number>());
+  const titleOf = (n: number) => info.chapters.find((c) => c.n === n)?.title ?? null;
+  const summaries = (n: number) => (marks ?? []).filter((m) => m.mark === 'summary' && (m.doc != null ? m.doc === n : !!m.chapter && m.chapter === titleOf(n)));
+  const on = pick ? (pick.b ? marksAt(marks ?? [], pick.n, pick.i, pick.b.t) : summaries(pick.n)) : [];
+  const save = (m: MarkPick) => {
+    if (!pick) return;
+    const p = pick;
+    setPick(null);
+    const fail = (e: Error) => Alert.alert("ares didn't take the mark", e.message);
+    if (!p.b) on.filter((h) => h.id.startsWith('phone-') || h.id.startsWith('local-')).forEach((h) => perform({ kind: 'unmark', id: h.id, book_id: info.id, label: `summary in ${info.title}` }).catch(fail));
+    perform({ kind: 'mark', key: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, book_id: info.id, label: `${m.mark} in ${info.title}`, m: { ...m, chapter: titleOf(p.n), doc: p.n, block: p.b ? p.i : null, xpointer: p.b?.x ?? null } }).catch(fail);
+  };
+  const remove = (h: Highlight) => {
+    setPick(null);
+    perform({ kind: 'unmark', id: h.id, book_id: info.id, label: `${h.mark} in ${info.title}` }).catch((e: Error) => Alert.alert("ares didn't take it", e.message));
+  };
 
   const fetch = useCallback(
     (n: number) => {
@@ -232,9 +253,10 @@ function Flow({ info, saved, k, size, line, start, onMark }: { info: ReadInfo; s
         if (n === win.n && i < win.i) return;
         out.push({ key: `${n}-${i}`, n, i, b });
       });
+      if (marks && blocks.length) out.push({ key: `s${n}`, n, i: -2, summary: true });
     }
     return out;
-  }, [got, order, win]);
+  }, [got, order, win, marks]);
 
   const next = () => {
     const at = order.indexOf(win.end);
@@ -300,17 +322,39 @@ function Flow({ info, saved, k, size, line, start, onMark }: { info: ReadInfo; s
       windowSize={15}
       ListHeaderComponent={win.i > 0 || order.indexOf(win.n) > 0 ? <Text style={{ fontFamily: F.sans, fontSize: 12, color: k.muted, textAlign: 'center', paddingBottom: 14 }}>scroll up for earlier pages</Text> : null}
       ListFooterComponent={error ? <Text style={{ fontFamily: F.sans, fontSize: 12, color: k.muted, paddingTop: 20 }}>{"can't load the next chapter: "}{error}</Text> : null}
-      renderItem={({ item }) =>
-        item.rule ? (
-          <View style={{ height: 1, backgroundColor: k.mark, marginVertical: size * 1.5, marginHorizontal: 40 }} />
-        ) : (
+      renderItem={({ item }) => {
+        if (item.rule) return <View style={{ height: 1, backgroundColor: k.mark, marginVertical: size * 1.5, marginHorizontal: 40 }} />;
+        if (item.summary) {
+          const sm = summaries(item.n);
+          return (
+            <Pressable accessibilityRole="button" accessibilityLabel={sm.length ? 'edit the chapter summary' : 'write a chapter summary'} onPress={() => setPick({ n: item.n, i: -2 })} style={{ marginTop: size * 0.5, padding: 12, borderRadius: 12, backgroundColor: k.chip, gap: 4 }}>
+              <Text style={{ fontFamily: F.sansBold, fontSize: fs(12), color: k.muted }}>{sm.length ? 'summary' : '+ chapter summary'}</Text>
+              {sm.map((h) => (
+                <Text key={h.id} style={{ fontFamily: F.sans, fontSize: size * 0.85, lineHeight: line * 0.85, color: k.ink }}>{h.note ?? h.text}</Text>
+              ))}
+            </Pressable>
+          );
+        }
+        const b = item.b!;
+        const here = marks && b.k !== 'img' ? marksAt(marks, item.n, item.i, b.t) : [];
+        const sign = marginOf(here);
+        const block = <TextBlock kind={b.k} t={b.t} r={b.r} k={k} size={size} line={line} image={image(b.src)} onNote={onNote(item.n)} marks={here} />;
+        return (
           <View style={{ paddingBottom: size * 0.7 }}>
-            <TextBlock kind={item.b!.k} t={item.b!.t} r={item.b!.r} k={k} size={size} line={line} image={image(item.b!.src)} onNote={onNote(item.n)} />
+            {sign ? <Text style={{ position: 'absolute', left: -14, top: 0, fontFamily: F.heavy, fontSize: size * 0.8, lineHeight: line, color: k.text }}>{sign}</Text> : null}
+            {marks && b.k !== 'img' ? (
+              <Pressable onLongPress={() => setPick({ n: item.n, i: item.i, b })} delayLongPress={400} accessibilityHint="long press to mark">
+                {block}
+              </Pressable>
+            ) : (
+              block
+            )}
           </View>
-        )
-      }
+        );
+      }}
     />
     <NoteSheet note={note} k={k} size={size} line={line} onClose={() => setNote(null)} />
+    {pick ? <MarkSheet k={k} text={pick.b ? pick.b.t : null} chapter={titleOf(pick.n)} marks={on} onSave={save} onRemove={remove} onClose={() => setPick(null)} /> : null}
     </>
   );
 }
