@@ -260,6 +260,8 @@ export type ReleaseKind = 'tv' | 'movies' | 'music';
 export type Release = { guid: string; title: string; size?: number | null; seeders: number; leechers: number; indexer: string; age_days?: number | null; quality?: string | null; resolution?: string | null; language?: string | null; score: number };
 export type Releases = { title?: string | null; results: Release[]; pending?: boolean };
 export type Part = { season?: number; episode?: number };
+export type ArtCandidate = { source: string; url?: string | null; thumb?: string | null; label?: string | null; nd_cover?: string | null };
+export type ArtistPage = { top: string[]; image?: string | null };
 
 export class ApiError extends Error {
   constructor(
@@ -401,6 +403,11 @@ export const api = {
   readPosition: (lib: Lib, id: number, p: { xpointer?: string | null; page?: number | null }) => put<{ progress: string; percentage: number }>(`/read/${lib}/${id}/position`, p),
   readToAudio: (id: number, xpointer: string) => request<{ track: number; seconds: number }>(`/read/calliope/${id}/audio${q({ xpointer })}`),
   audioToRead: (id: number, track: number, seconds: number) => request<Spot>(`/read/calliope/${id}/spot${q({ track, seconds })}`),
+  albumArt: (id: string) => request<ArtCandidate[]>(`/artwork/album/${encodeURIComponent(id)}/candidates`, {}, undefined, 30000),
+  artistArt: (id: string) => request<ArtCandidate[]>(`/artwork/artist/${encodeURIComponent(id)}/candidates`, {}, undefined, 30000),
+  setAlbumArt: (id: string, url: string | null) => request<{ ok: boolean }>(`/artwork/album/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ url }) }, undefined, 60000),
+  setArtistArt: (id: string, url: string) => request<{ ok: boolean; image?: string | null }>(`/artwork/artist/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ url }) }, undefined, 60000),
+  artistPage: (id: string) => request<ArtistPage>(`/artwork/artist/${encodeURIComponent(id)}`),
   queueBook: (id: number) => request<{ queued: boolean; position: number; of: number }>(`/audiobooks/${id}/queue`, { method: 'POST' }),
 };
 

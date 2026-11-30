@@ -30,6 +30,7 @@ export type Album = {
   genre?: string;
   created?: string;
   starred?: string;
+  releaseTypes?: string[];
   song?: Song[];
 };
 export type Artist = { id: string; name: string; albumCount?: number; coverArt?: string; artistImageUrl?: string; album?: Album[] };

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { Song } from '../navidrome';
 import { playSongs } from '../play';
@@ -7,6 +7,7 @@ import { F, fs, useTheme } from '../theme';
 import { Art } from './art';
 import { Icon } from './icon';
 import { SongRow, useGroupDownload } from './music';
+import { Sheet, type SheetItem } from './sheet';
 import { BackBar, Empty, ErrorBox, Screen, useUi } from './ui';
 
 export function Collection({
@@ -16,6 +17,8 @@ export function Collection({
   meta,
   art,
   hero,
+  banner,
+  menu,
   songs,
   numbered,
   loading,
@@ -31,6 +34,8 @@ export function Collection({
   meta?: string;
   art?: string;
   hero?: ReactNode;
+  banner?: ReactNode;
+  menu?: SheetItem[];
   songs: Song[];
   numbered?: boolean;
   loading: boolean;
@@ -43,26 +48,39 @@ export function Collection({
   const u = useUi();
   const { c } = useTheme();
   const dl = useGroupDownload(`${ctx.kind}:${ctx.id}`, title, songs);
+  const [more, setMore] = useState(false);
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <BackBar
         label=""
         right={
-          songs.length ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={dl.all ? 'downloaded' : 'download'} onPress={dl.run} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name={dl.all ? 'downloaded' : 'download'} size={22} color={dl.all || dl.busy ? c.accent : c.text} />
-            </Pressable>
-          ) : null
+          <View style={{ flexDirection: 'row' }}>
+            {songs.length ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={dl.all ? 'downloaded' : 'download'} onPress={dl.run} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name={dl.all ? 'downloaded' : 'download'} size={22} color={dl.all || dl.busy ? c.accent : c.text} />
+              </Pressable>
+            ) : null}
+            {menu?.length ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="more options" onPress={() => setMore(true)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="more" size={22} color={c.text} />
+              </Pressable>
+            ) : null}
+          </View>
         }
       />
+      {menu?.length ? <Sheet open={more} onClose={() => setMore(false)} items={menu} /> : null}
       <Screen top={false} gap={14} refreshing={loading && !!songs.length} onRefresh={refresh}>
         {error && !songs.length ? <ErrorBox error={error} onRetry={refresh} /> : null}
-        <View style={{ alignItems: 'center' }}>{hero ?? <Art id={art} seed={ctx.id} size={260} radius={12} />}</View>
-        <View style={{ alignItems: 'center', gap: 2 }}>
-          <Text style={{ fontFamily: F.black, fontSize: fs(22), color: c.text, textAlign: 'center' }}>{title}</Text>
-          {sub ? <Text style={{ fontFamily: F.sans, fontSize: fs(18), color: c.accent, textAlign: 'center' }}>{sub}</Text> : null}
-          {meta ? <Text style={[u.muted, { textAlign: 'center' }]}>{meta}</Text> : null}
-        </View>
+        {banner ?? (
+          <>
+            <View style={{ alignItems: 'center' }}>{hero ?? <Art id={art} seed={ctx.id} size={260} radius={12} />}</View>
+            <View style={{ alignItems: 'center', gap: 2 }}>
+              <Text style={{ fontFamily: F.black, fontSize: fs(22), color: c.text, textAlign: 'center' }}>{title}</Text>
+              {sub ? <Text style={{ fontFamily: F.sans, fontSize: fs(18), color: c.accent, textAlign: 'center' }}>{sub}</Text> : null}
+              {meta ? <Text style={[u.muted, { textAlign: 'center' }]}>{meta}</Text> : null}
+            </View>
+          </>
+        )}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {[
             ['play', false],
