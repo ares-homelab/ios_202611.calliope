@@ -15,6 +15,7 @@ import { nd } from '../../../navidrome';
 import { playSongs } from '../../../play';
 import { refreshKeys } from '../../../store';
 import { F, fs, useTheme } from '../../../theme';
+import { Marquee } from '../../../components/marquee';
 
 type K = 'all' | 'music' | 'audiobooks' | 'books' | 'highlights';
 type Music = Awaited<ReturnType<typeof nd.search>>;
@@ -32,12 +33,12 @@ function Row({ title, sub, left, onPress }: { title: string; sub: string; left: 
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [u.row, u.line, { gap: 14, paddingVertical: 9, opacity: pressed ? 0.7 : 1 }]}>
       {left}
       <View style={{ flex: 1 }}>
-        <Text numberOfLines={2} style={{ fontFamily: F.sansBold, fontSize: fs(15), color: c.text }}>
+        <Marquee style={{ fontFamily: F.sansBold, fontSize: fs(15), color: c.text }}>
           {title}
-        </Text>
-        <Text numberOfLines={1} style={u.muted}>
+        </Marquee>
+        <Marquee style={u.muted}>
           {sub}
-        </Text>
+        </Marquee>
       </View>
     </Pressable>
   );

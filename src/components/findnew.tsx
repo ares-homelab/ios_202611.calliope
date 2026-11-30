@@ -10,6 +10,7 @@ import { F, fs, useTheme } from '../theme';
 import { Icon, type IconName } from './icon';
 import { PickRelease } from './releases';
 import { Bar, Button, Chips, Empty, ErrorBox, SectionHead, StatusPill, useUi } from './ui';
+import { Marquee } from './marquee';
 
 const ICON: Record<FindKind, IconName> = { tv: 'play', movies: 'play', music: 'music', books: 'book', comics: 'book', manga: 'book' };
 const key = (f: { kind: string; id: string }) => `${f.kind}/${f.id}`;
@@ -31,9 +32,9 @@ function Poster({ kind, uri }: { kind: FindKind; uri?: string | null }) {
 function Title({ children }: { children: string }) {
   const { c } = useTheme();
   return (
-    <Text numberOfLines={2} style={{ fontFamily: F.sansBold, fontSize: fs(15), color: c.text }}>
+    <Marquee style={{ fontFamily: F.sansBold, fontSize: fs(15), color: c.text }}>
       {children}
-    </Text>
+    </Marquee>
   );
 }
 

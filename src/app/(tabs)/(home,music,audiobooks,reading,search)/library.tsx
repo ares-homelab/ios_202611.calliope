@@ -7,6 +7,7 @@ import { BackBar, Chip, Cover, Empty, ErrorBox, useUi } from '../../../component
 import { authors } from '../../../format';
 import { key } from '../../../shelves';
 import { F, S, useTheme, fs } from '../../../theme';
+import { Marquee } from '../../../components/marquee';
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -59,12 +60,12 @@ export default function Library() {
           <Pressable accessibilityRole="button" onPress={() => openItem(b)} style={[u.row, { gap: 14, paddingVertical: 10 }, u.line]}>
             <Cover id={b.id} lib={b.lib} title={b.title} hasCover={b.has_cover} width={34} height={50} radius={3} />
             <View style={{ flex: 1, gap: 3 }}>
-              <Text style={{ fontFamily: F.sansMedium, fontSize: fs(15), color: c.text }} numberOfLines={2}>
+              <Marquee style={{ fontFamily: F.sansMedium, fontSize: fs(15), color: c.text }}>
                 {b.title}
-              </Text>
-              <Text style={u.muted} numberOfLines={1}>
+              </Marquee>
+              <Marquee style={u.muted}>
                 {[authors(b.authors), b.series].filter(Boolean).join(' · ')}
-              </Text>
+              </Marquee>
             </View>
             <Text style={[u.muted, { maxWidth: 110, textAlign: 'right' }]} numberOfLines={2}>
               {readLine(b, lib)}

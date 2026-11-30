@@ -12,6 +12,7 @@ import { playSongs } from '../../../play';
 import { COLORS, F, fs, S, useTheme } from '../../../theme';
 import { count } from '../../../format';
 import { byFolder } from '../../../playlists';
+import { Marquee } from '../../../components/marquee';
 
 type V = 'pinned' | 'playlists' | 'albums' | 'artists' | 'songs' | 'downloaded';
 
@@ -28,12 +29,12 @@ function ListRow({ title, sub, color, art, onPress, icon }: { title: string; sub
         </View>
       )}
       <View style={{ flex: 1 }}>
-        <Text numberOfLines={1} style={{ fontFamily: F.sansBold, fontSize: fs(15), color: c.text }}>
+        <Marquee style={{ fontFamily: F.sansBold, fontSize: fs(15), color: c.text }}>
           {title}
-        </Text>
-        <Text numberOfLines={1} style={u.muted}>
+        </Marquee>
+        <Marquee style={u.muted}>
           {sub}
-        </Text>
+        </Marquee>
       </View>
       <Icon name="next" size={18} color={c.muted} />
     </Pressable>

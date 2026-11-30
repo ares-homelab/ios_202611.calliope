@@ -10,6 +10,7 @@ import { useDay, useInsights } from '../../data';
 import { readJson, writeJson } from '../../files';
 import { count, seconds } from '../../format';
 import { F, fs, mix, useTheme } from '../../theme';
+import { Marquee } from '../marquee';
 
 const SECTIONS = ['week', 'month', 'year', 'habits', 'fanfic'] as const;
 type Section = (typeof SECTIONS)[number];
@@ -152,7 +153,7 @@ function DayDetail({ date }: { date: string }) {
           <Pressable accessibilityRole="button" key={i} disabled={!b.calibre_id} onPress={() => openBook(b.calibre_id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Cover id={b.calibre_id} title={b.title} width={26} height={38} radius={3} />
             <View style={{ flex: 1 }}>
-              <Text numberOfLines={1} style={{ fontFamily: F.sansBold, fontSize: fs(14), color: c.text }}>{b.title}</Text>
+              <Marquee style={{ fontFamily: F.sansBold, fontSize: fs(14), color: c.text }}>{b.title}</Marquee>
               <Text style={{ fontFamily: F.sans, fontSize: fs(12), color: c.muted }}>
                 {[b.read ? `read ${seconds(b.read)}${b.pages ? ` · ${count(b.pages, 'page')}` : ''}` : '', b.heard ? `heard ${seconds(b.heard)}` : ''].filter(Boolean).join(' · ')}
               </Text>
@@ -197,7 +198,7 @@ function Year({ year, setYear }: { year: number; setYear: (y: number) => void })
             <Card title="by section">
               {s.sections.slice(0, 6).map((x) => (
                 <View key={x.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <Text numberOfLines={1} style={{ width: 120, fontFamily: F.sans, fontSize: fs(13), color: c.text }}>{x.name}</Text>
+                  <Marquee containerStyle={{ width: 120 }} style={{ fontFamily: F.sans, fontSize: fs(13), color: c.text }}>{x.name}</Marquee>
                   <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: c.track }}>
                     <View style={{ width: `${(x.books / top) * 100}%`, height: 10, borderRadius: 5, backgroundColor: swatch(x.name) }} />
                   </View>
@@ -237,7 +238,7 @@ function Habits({ s }: { s: Insights }) {
             <Pressable accessibilityRole="button" key={i} disabled={!p.calibre_id} onPress={() => openBook(p.calibre_id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
               <Cover id={p.calibre_id} title={p.title} width={30} height={44} radius={4} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ fontFamily: F.sansBold, fontSize: fs(15), color: c.text }}>{p.title}</Text>
+                <Marquee style={{ fontFamily: F.sansBold, fontSize: fs(15), color: c.text }}>{p.title}</Marquee>
                 <Text style={{ fontFamily: F.sans, fontSize: fs(12), color: c.muted }}>
                   {p.kind === 'heard'
                     ? `listening · ~${p.hours_left ?? '?'} h of audio left`

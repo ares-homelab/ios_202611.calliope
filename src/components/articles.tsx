@@ -5,6 +5,7 @@ import { ARTICLE_MODE, articleLine } from '../shelves';
 import { F, fs, useTheme } from '../theme';
 import { Icon } from './icon';
 import { useUi } from './ui';
+import { Marquee } from './marquee';
 
 export const openArticle = (id: number) => router.push({ pathname: '/article/[id]', params: { id: String(id) } });
 
@@ -33,12 +34,12 @@ export function ArticleRow({ a }: { a: Article }) {
   return (
     <Pressable accessibilityRole="button" onPress={() => openArticle(a.id)} style={({ pressed }) => [u.row, u.line, { gap: 12, paddingVertical: 11, opacity: pressed ? 0.7 : 1 }]}>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontFamily: F.sansBold, fontSize: fs(15), lineHeight: fs(19), color: a.archived ? c.muted : c.text }} numberOfLines={2}>
+        <Marquee style={{ fontFamily: F.sansBold, fontSize: fs(15), lineHeight: fs(19), color: a.archived ? c.muted : c.text }}>
           {a.title}
-        </Text>
-        <Text style={u.muted} numberOfLines={1}>
+        </Marquee>
+        <Marquee style={u.muted}>
           {articleLine(a)}
-        </Text>
+        </Marquee>
         <Text style={[u.muted, { fontSize: fs(10.5) }]}>{a.starred ? `★ ${ARTICLE_MODE}` : ARTICLE_MODE}</Text>
       </View>
       <Icon name="next" size={16} color={c.muted} />

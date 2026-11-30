@@ -16,6 +16,7 @@ import { imageSource, markOf, offlineBook, saveMark, sendMark, setOpenReader, ty
 import { marginOf, marksAt } from '../marks';
 import { perform, useResource } from '../store';
 import { F, fs, LINE, usePrefs } from '../theme';
+import { Marquee } from '../components/marquee';
 
 type Item = { key: string; n: number; i: number; b?: ReadBlock; rule?: boolean; summary?: boolean };
 type Pick = { n: number; i: number; b?: ReadBlock };
@@ -158,12 +159,12 @@ function Book({ info, saved, k, at }: { info: ReadInfo; saved?: ReadInfo; k: Tin
       <View style={{ paddingTop: inset.top + 6, paddingHorizontal: 12, paddingBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
         <Btn name="close" label="close" onPress={() => router.back()} k={k} />
         <View style={{ flex: 1, minWidth: 0, paddingHorizontal: 6 }}>
-          <Text numberOfLines={1} style={{ fontFamily: F.heavy, fontSize: fs(14), color: k.text }}>
+          <Marquee style={{ fontFamily: F.heavy, fontSize: fs(14), color: k.text }}>
             {info.title}
-          </Text>
-          <Text numberOfLines={1} style={{ fontFamily: F.sans, fontSize: fs(12), color: k.muted }}>
+          </Marquee>
+          <Marquee style={{ fontFamily: F.sans, fontSize: fs(12), color: k.muted }}>
             {info.format === 'pdf' ? `page ${cur.page ?? 1} of ${info.pages}` : (chapter?.title ?? '')}
-          </Text>
+          </Marquee>
         </View>
         {audio && info.format === 'epub' ? <Btn name="headphones" label="listen from here" onPress={toListen} k={k} /> : null}
         <Btn name="list" label="chapters" onPress={() => setSheet(true)} k={k} />

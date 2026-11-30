@@ -10,6 +10,7 @@ import { current, getPlayer, pause, playbackMode, usePlayer } from '../player';
 import { F, fs, LINE, usePrefs, useTheme } from '../theme';
 import { atTime, useBookText } from '../booktext';
 import { sendVoice, transcript, VOICE } from '../voice';
+import { Marquee } from '../components/marquee';
 
 type Heard = { state: 'sending' | 'transcribing' | 'done' | 'failed' | 'queued'; text?: string };
 
@@ -86,9 +87,9 @@ export default function ReadAlong() {
         <Pressable accessibilityRole="button" accessibilityLabel="close" onPress={() => router.back()} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="close" size={22} color={c.text} />
         </Pressable>
-        <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.heavy, fontSize: fs(15), color: c.text }}>
+        <Marquee containerStyle={{ flex: 1 }} style={{ fontFamily: F.heavy, fontSize: fs(15), color: c.text }}>
           {t.title}
-        </Text>
+        </Marquee>
         {s.playing ? (
           <Pressable accessibilityRole="button" onPress={pause} hitSlop={8}>
             <Text style={{ fontFamily: F.sansBold, fontSize: fs(14), color: c.accent }}>pause</Text>

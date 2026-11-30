@@ -16,6 +16,7 @@ import { clock } from '../../../format';
 import { listen } from '../../../play';
 import { refreshAll } from '../../../store';
 import { F, fs, inkOn, S, useTheme } from '../../../theme';
+import { Marquee } from '../../../components/marquee';
 
 const VIEWS = ['now', 'library', 'paths', 'highlights', 'quotes', 'words', 'issues'] as const;
 type View_ = (typeof VIEWS)[number];
@@ -85,9 +86,9 @@ function Now({ onLibrary }: { onLibrary: () => void }) {
             {rest.map((r) => (
               <Pressable accessibilityRole="button" key={`${r.calibre_id}-${r.title}`} onPress={() => openBook(r.calibre_id)} style={{ width: 112, gap: 6 }}>
                 <Cover id={r.calibre_id} title={r.title} width={112} height={160} radius={6} />
-                <Text numberOfLines={2} style={{ fontFamily: F.sansBold, fontSize: fs(13), color: c.text }}>
+                <Marquee style={{ fontFamily: F.sansBold, fontSize: fs(13), color: c.text }}>
                   {r.title}
-                </Text>
+                </Marquee>
                 <Bar value={r.progress} height={4} />
               </Pressable>
             ))}

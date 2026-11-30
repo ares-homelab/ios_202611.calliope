@@ -6,6 +6,7 @@ import { current, skip, next, toggle, usePlayer } from '../player';
 import { F, fs, useTheme } from '../theme';
 import { TrackArt } from './art';
 import { Icon, IconName } from './icon';
+import { Marquee } from './marquee';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -34,12 +35,12 @@ export function MiniPlayer() {
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 12, paddingRight: 6 }}>
         <TrackArt t={t} size={40} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={{ fontFamily: F.sansBold, fontSize: fs(14), color: c.text }}>
+          <Marquee style={{ fontFamily: F.sansBold, fontSize: fs(14), color: c.text }}>
             {t.title}
-          </Text>
-          <Text numberOfLines={1} style={{ fontFamily: F.sans, fontSize: fs(12), color: c.muted }}>
+          </Marquee>
+          <Marquee style={{ fontFamily: F.sans, fontSize: fs(12), color: c.muted }}>
             {book ? t.album : t.artist}
-          </Text>
+          </Marquee>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel={s.playing ? 'pause' : 'play'} onPress={toggle} hitSlop={4} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name={s.playing ? 'pause' : 'play'} size={22} color={c.text} />
