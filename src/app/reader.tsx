@@ -14,6 +14,7 @@ import { readJson, writeJson } from '../files';
 import { playBook } from '../play';
 import { imageSource, markOf, offlineBook, saveMark, sendMark, setOpenReader, type At, type Mark } from '../read';
 import { marginOf, marksAt } from '../marks';
+import { newest, SLACK, stamp } from '../progress';
 import { perform, useResource } from '../store';
 import { F, fs, LINE, usePrefs } from '../theme';
 import { Marquee } from '../components/marquee';
@@ -46,12 +47,11 @@ function startOf(info: ReadInfo, at: At): { n: number; i: number; page: number }
   const first = info.chapters[0]?.n ?? 1;
   if (at.page) return { n: first, i: 0, page: at.page };
   if (at.doc) return { n: at.doc, i: at.block ?? 0, page: 1 };
-  const local = markOf(info.lib, info.id);
-  const ko = info.kosync ?? info.phone;
-  const koAt = ko?.updated ? Date.parse(ko.updated) : 0;
-  if (local && (!ko?.spot || local.at >= koAt - 60000)) return { n: local.doc || first, i: local.block, page: local.page ?? 1 };
-  if (ko?.spot) return { n: ko.spot.doc || first, i: ko.spot.block, page: ko.spot.page ?? 1 };
-  return { n: first, i: 0, page: 1 };
+  const remote = [info.kosync, info.phone].map((k) => (k?.spot ? { at: stamp(k.updated), spot: k.spot } : null));
+  const win = newest(markOf(info.lib, info.id), remote, SLACK);
+  if (!win) return { n: first, i: 0, page: 1 };
+  const s = 'spot' in win ? { doc: win.spot.doc, block: win.spot.block, page: win.spot.page } : win;
+  return { n: s.doc || first, i: s.block, page: s.page ?? 1 };
 }
 
 const Btn = ({ name, label, onPress, k, on }: { name: IconName | 'Aa'; label: string; onPress: () => void; k: Tint; on?: boolean }) => (

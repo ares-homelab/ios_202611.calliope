@@ -16,6 +16,8 @@ Long titles (songs, artists, albums, books, chapters) stay on one line and scrol
 
 Offline, the app shows the last saved copy; status, pin, position and note changes wait and sync when ares answers.
 
+Progress is shared with Familiar and the Kindle through ares (kosync): listening and reading positions carry the time they were taken, the most recent one wins, both when the app sends a spot (ares ignores an older one) and when a book or the reader opens. A paused book catches up when the app comes back to the foreground.
+
 ## connections
 
 Account → connections:

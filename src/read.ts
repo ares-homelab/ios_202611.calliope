@@ -35,7 +35,7 @@ export function saveMark(m: Mark) {
 export function sendMark(m: Mark, info: ReadInfo | undefined) {
   if (!getPrefs().kosyncWrite || !info || (!info.sync && info.source !== 'calibre') || !info.format) return;
   if (info.format === 'pdf' ? !m.page : !m.x) return;
-  perform({ kind: 'readpos', lib: m.lib, book_id: m.id, title: m.title, xpointer: info.format === 'pdf' ? null : m.x, page: info.format === 'pdf' ? m.page : null }).catch(() => {});
+  perform({ kind: 'readpos', lib: m.lib, book_id: m.id, title: m.title, xpointer: info.format === 'pdf' ? null : m.x, page: info.format === 'pdf' ? m.page : null, at: m.at }).catch(() => {});
 }
 
 export const offlineGroup = (lib: Lib, id: number) => `r:${lib}:${id}`;
