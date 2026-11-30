@@ -7,6 +7,8 @@ import { LibraryBody } from '../../../components/library';
 import { useLibrary } from '../../../components/shelf';
 import { IssuesBody } from '../../../components/reading/issues';
 import { PathsBody } from '../../../components/reading/paths';
+import { QuotesBody } from '../../../components/reading/quotes';
+import { WordsBody } from '../../../components/reading/words';
 import { swatch } from '../../../components/art';
 import { Bar, Button, Chips, Cover, Empty, ErrorBox, Screen, SectionHead, useUi } from '../../../components/ui';
 import { useAudiobooks, useHome, useRecap } from '../../../data';
@@ -15,7 +17,7 @@ import { listen } from '../../../play';
 import { refreshAll } from '../../../store';
 import { F, fs, inkOn, S, useTheme } from '../../../theme';
 
-const VIEWS = ['now', 'library', 'paths', 'highlights', 'issues'] as const;
+const VIEWS = ['now', 'library', 'paths', 'highlights', 'quotes', 'words', 'issues'] as const;
 type View_ = (typeof VIEWS)[number];
 
 function Now({ onLibrary }: { onLibrary: () => void }) {
@@ -109,7 +111,7 @@ export default function Reading() {
         <Text style={u.muted}>{home.data?.last_sync ? `kindle synced ${clock(home.data.last_sync)}` : ''}</Text>
       </View>
       <Chips items={[...VIEWS]} value={view} onChange={(v) => setView(v as View_)} />
-      {view === 'now' ? <Now onLibrary={() => setView('library')} /> : view === 'library' ? <LibraryBody lib={lib} /> : view === 'paths' ? <PathsBody /> : view === 'highlights' ? <HighlightsBody /> : <IssuesBody />}
+      {view === 'now' ? <Now onLibrary={() => setView('library')} /> : view === 'library' ? <LibraryBody lib={lib} /> : view === 'paths' ? <PathsBody /> : view === 'highlights' ? <HighlightsBody /> : view === 'quotes' ? <QuotesBody /> : view === 'words' ? <WordsBody /> : <IssuesBody />}
     </Screen>
   );
 }

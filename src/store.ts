@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
-import { api, Book, BookFull, Entry as PathEntry, EntryStatus, net, OfflineError, onNet, Path, pathKey, Pins, Section, sectionKey, Workflow, type Highlight, type Highlights, type Lib, type NewMark } from './api';
+import { api, Book, BookFull, Entry as PathEntry, EntryStatus, net, OfflineError, onNet, Path, pathKey, Pins, Section, sectionKey, VocabChange, VocabWord, Workflow, type Highlight, type Highlights, type Lib, type NewMark } from './api';
 import { LOOKUP } from './marks';
 import { clearDir, readJson, writeJson } from './files';
 
@@ -100,7 +100,9 @@ export type Pending =
   | { kind: 'readpos'; lib: Lib; book_id: number; title: string; xpointer?: string | null; page?: number | null }
   | { kind: 'mark'; key: string; book_id: number; label: string; m: NewMark }
   | { kind: 'unmark'; id: string; book_id: number; label: string }
-  | { kind: 'resolve'; item: string; book_id: number; label: string; definition: string | null; resolved: boolean };
+  | { kind: 'resolve'; item: string; book_id: number; label: string; definition: string | null; resolved: boolean }
+  | { kind: 'vocab'; id: string; label: string; change: VocabChange }
+  | { kind: 'quote'; id: string; label: string; tags: string[] };
 
 // 'send' items queued by 0.4.0 and earlier are dropped: the mirror copies every book
 let outbox: Pending[] = readJson<Pending[]>('outbox.json', []).filter((p) => (p.kind as string) !== 'send');
@@ -124,7 +126,7 @@ export const useOutbox = () =>
 
 const same = (a: Pending, b: Pending) =>
   a.kind === b.kind &&
-  (a.kind === 'mark' ? b.kind === 'mark' && a.key === b.key : a.kind === 'unmark' ? b.kind === 'unmark' && a.id === b.id : a.kind === 'resolve' ? b.kind === 'resolve' && a.item === b.item : a.kind === 'pins' || ('book_id' in a && 'book_id' in b && a.book_id === b.book_id && (a.kind !== 'readpos' || (b.kind === 'readpos' && a.lib === b.lib))));
+  (a.kind === 'mark' ? b.kind === 'mark' && a.key === b.key : a.kind === 'unmark' ? b.kind === 'unmark' && a.id === b.id : a.kind === 'resolve' ? b.kind === 'resolve' && a.item === b.item : a.kind === 'pins' || ((a.kind === 'vocab' || a.kind === 'quote') && 'id' in b && a.id === b.id) || ('book_id' in a && 'book_id' in b && a.book_id === b.book_id && (a.kind !== 'readpos' || (b.kind === 'readpos' && a.lib === b.lib))));
 
 const run = (p: Pending): Promise<unknown> =>
   p.kind === 'status'
@@ -141,7 +143,11 @@ const run = (p: Pending): Promise<unknown> =>
               ? api.removeMark(p.id)
               : p.kind === 'resolve'
                 ? api.resolve(p.book_id, p.item, { definition: p.definition, resolved: p.resolved })
-                : Promise.resolve();
+                : p.kind === 'vocab'
+                  ? api.setVocab(p.id, p.change)
+                  : p.kind === 'quote'
+                    ? api.setQuote(p.id, p.tags)
+                    : Promise.resolve();
 
 const marked = (p: Pending) => ('book_id' in p ? [`highlights/${p.book_id}`, `lookup/${p.book_id}`, 'highlights'] : []);
 
@@ -153,6 +159,8 @@ const AFTER: Record<Pending['kind'], (p: Pending) => string[]> = {
   mark: marked,
   unmark: marked,
   resolve: marked,
+  vocab: () => [],
+  quote: () => [],
 };
 
 type Pinnable = { section?: string; name: string; pinned?: boolean };
@@ -178,6 +186,8 @@ function applyLocally(p: Pending) {
     patch<Path[]>('paths', (ps) => ps.map((x) => mark(x, pathKey(x))));
     patch<Section[]>('sections', (ss) => ss.map((x) => mark(x, sectionKey(x.name))));
   }
+  if (p.kind === 'vocab') patch<VocabWord[]>('vocab', (ws) => ws.map((w) => (w.id === p.id ? { ...w, ...p.change } : w)));
+  if (p.kind === 'quote') patch<Record<string, string[]>>('quotes', (q) => ({ ...q, [p.id]: p.tags }));
 }
 
 function applyMarks(p: Pending) {
@@ -211,7 +221,12 @@ export async function perform(p: Pending): Promise<'done' | 'queued'> {
   } catch (e) {
     if (!(e instanceof OfflineError)) throw e;
     const old = outbox.find((x) => same(x, p));
-    const merged = p.kind === 'position' && old?.kind === 'position' ? { ...p, listened: p.listened + old.listened } : p;
+    const merged =
+      p.kind === 'position' && old?.kind === 'position'
+        ? { ...p, listened: p.listened + old.listened }
+        : p.kind === 'vocab' && old?.kind === 'vocab'
+          ? { ...p, change: { ...old.change, ...p.change } }
+          : p;
     saveOutbox([...outbox.filter((x) => !same(x, p)), merged]);
     return 'queued';
   }

@@ -400,6 +400,10 @@ export const api = {
   insights: (year?: number) => request<Insights>(`/stats/insights${q({ year })}`),
   statsDay: (date: string) => request<DayBook[]>(`/stats/day/${date}`),
   issues: () => request<Issues>('/issues'),
+  vocab: () => request<VocabWord[]>('/vocab'),
+  setVocab: (id: string, change: VocabChange) => put<VocabWord>(`/vocab/${encodeURIComponent(id)}`, change),
+  quotes: () => request<Record<string, string[]>>('/quotes'),
+  setQuote: (id: string, tags: string[]) => put<{ tags: string[] }>(`/quotes/${encodeURIComponent(id)}`, { tags }),
   audiobooks: () => request<Audiobook[]>('/audiobooks'),
   audiobook: (id: number) => request<Audiobook>(`/audiobooks/${id}`),
   audioText: (id: number, n: number) => request<AudioText>(`/audiobooks/${id}/text/${n}`),
@@ -440,3 +444,20 @@ export const api = {
 
 export const pathKey = (p: { section: string; name: string }) => `${p.section}/${p.name}`;
 export const sectionKey = (name: string) => `sections/${name}`;
+
+export type VocabWord = {
+  id: string;
+  word: string;
+  language: string;
+  translation?: string | null;
+  status?: 'learning' | 'known';
+  ease?: number;
+  interval?: number;
+  reps?: number;
+  due?: string | null;
+  lookups?: number;
+  first_seen?: string | null;
+  last_seen?: string | null;
+  contexts?: { text: string; book?: string | null }[];
+};
+export type VocabChange = Partial<Pick<VocabWord, 'translation' | 'status' | 'ease' | 'interval' | 'reps' | 'due'>>;
