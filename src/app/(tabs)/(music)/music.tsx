@@ -11,6 +11,7 @@ import { nd } from '../../../navidrome';
 import { playSongs } from '../../../play';
 import { COLORS, F, fs, S, useTheme } from '../../../theme';
 import { count } from '../../../format';
+import { byFolder } from '../../../playlists';
 
 type V = 'pinned' | 'playlists' | 'albums' | 'artists' | 'songs' | 'downloaded';
 
@@ -51,8 +52,13 @@ function Pinned() {
         {(mixes.data ?? []).map((m) => (
           <ListRow key={m.id} title={m.title} sub={`made for you · ${m.sub}`} color={m.color} icon="sparkle" onPress={() => router.push({ pathname: '/mix/[id]', params: { id: m.id } })} />
         ))}
-        {(playlists.data ?? []).map((p) => (
-          <ListRow key={p.id} title={p.name} sub={`yours · ${count(p.songCount, 'song')}`} art={p.coverArt} onPress={() => router.push({ pathname: '/playlist/[id]', params: { id: p.id } })} />
+        {byFolder(playlists.data ?? []).map(([folder, ps]) => (
+          <View key={folder || '-'}>
+            {folder ? <SectionHead title={folder} /> : null}
+            {ps.map((p) => (
+              <ListRow key={p.id} title={p.name} sub={`${folder ? 'in ' + folder : 'yours'} · ${count(p.songCount, 'song')}`} art={p.coverArt} onPress={() => router.push({ pathname: '/playlist/[id]', params: { id: p.id } })} />
+            ))}
+          </View>
         ))}
       </View>
       {recent.data?.length ? (
