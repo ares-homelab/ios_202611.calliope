@@ -21,7 +21,7 @@ npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run lint and typecheck before declaring any task done.
+Run lint and typecheck before declaring any task done. A Stop hook (`.claude/settings.json` → `scripts/checks.sh`) enforces it: while the branch has changes, typecheck, lint and tests must pass or Claude is sent back to fix them (the slower `expo export` stays in CI).
 
 ## Navigation & Routing
 
