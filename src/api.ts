@@ -251,7 +251,7 @@ export type Audiobook = {
 export type QueueItem = { position: number; id: number; title: string | null; kind: string; chapters_ready: number };
 export type Para = { start: number; text: string; p: number; kind?: string; r?: Run[] | null };
 export type AudioText = { track: number; title: string; paras: Para[]; exact: boolean };
-export type Position = { track: number; seconds: number; listened: number };
+export type Position = { track: number; seconds: number; listened: number; at?: number };
 
 export type RecapTop = { kind: 'artist' | 'author'; name: string; seconds: number; plays?: number; books?: number };
 export type Recap = {
@@ -414,7 +414,7 @@ export const api = {
   trackUrl: (id: number, n: number) => `${getConfig().url}/audiobooks/${id}/tracks/${n}`,
   /** a song as a cached m4a with byte ranges, so length and seeking are exact (navidrome's own transcodes aren't) */
   musicStreamUrl: (id: string, kbps: number) => `${getConfig().url}/music/stream/${encodeURIComponent(id)}?kbps=${kbps}`,
-  position: (id: number, p: Position) => put<{ xpointer: string | null; progress: number | null }>(`/audiobooks/${id}/position`, p),
+  position: (id: number, p: Position) => put<{ applied: boolean; resume?: Resume }>(`/audiobooks/${id}/position`, p),
   audioQueue: () => request<QueueItem[]>('/audioqueue'),
   recap: (month?: string) => request<Recap>(`/recap${q({ month })}`),
   mixes: () => request<Mix[]>('/mixes'),
@@ -437,7 +437,7 @@ export const api = {
   readBookUrl: (lib: Lib, id: number) => `${getConfig().url}/read/${lib}/${id}/book`,
   readImageUrl: (lib: Lib, id: number, src: string) => `${getConfig().url}/read/${lib}/${id}/images/${src.split('/').map(encodeURIComponent).join('/')}`,
   readPageUrl: (lib: Lib, id: number, n: number) => `${getConfig().url}/read/${lib}/${id}/pages/${n}?width=1200`,
-  readPosition: (lib: Lib, id: number, p: { xpointer?: string | null; page?: number | null }) => put<{ progress: string; percentage: number }>(`/read/${lib}/${id}/position`, p),
+  readPosition: (lib: Lib, id: number, p: { xpointer?: string | null; page?: number | null; at?: number }) => put<{ applied: boolean; progress: string }>(`/read/${lib}/${id}/position`, p),
   readToAudio: (id: number, xpointer: string) => request<{ track: number; seconds: number }>(`/read/calliope/${id}/audio${q({ xpointer })}`),
   audioToRead: (id: number, track: number, seconds: number) => request<Spot>(`/read/calliope/${id}/spot${q({ track, seconds })}`),
   albumArt: (id: string) => request<ArtCandidate[]>(`/artwork/album/${encodeURIComponent(id)}/candidates`, {}, undefined, 30000),

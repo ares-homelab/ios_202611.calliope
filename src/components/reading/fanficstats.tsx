@@ -8,6 +8,7 @@ import { F, fs, useTheme } from '../../theme';
 import { swatch } from '../art';
 import { Empty } from '../ui';
 import { Card, Tiles } from './cards';
+import { Marquee } from '../marquee';
 
 const SHOWN = 6;
 
@@ -21,7 +22,7 @@ function Group({ g, first }: { g: FanficGroup; first: boolean }) {
       style={{ gap: 6, paddingTop: first ? 0 : 10, borderTopWidth: first ? 0 : 1, borderTopColor: c.line }}
     >
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-        <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.sansBold, fontSize: fs(14), color: c.text }}>{g.name}</Text>
+        <Marquee containerStyle={{ flex: 1 }} style={{ fontFamily: F.sansBold, fontSize: fs(14), color: c.text }}>{g.name}</Marquee>
         <Text style={{ fontFamily: F.sans, fontSize: fs(12), color: c.muted }}>{`${short(g.words_read)} / ${short(m.next)}`}</Text>
       </View>
       <View style={{ height: 8, borderRadius: 4, backgroundColor: c.track }}>

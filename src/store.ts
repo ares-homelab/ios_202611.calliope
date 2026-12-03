@@ -96,8 +96,8 @@ export const useNet = () => useSyncExternalStore(onNet, () => netSnap);
 export type Pending =
   | { kind: 'status'; book_id: number; title: string; workflow: Workflow }
   | { kind: 'pins'; pins: Pins; label: string }
-  | { kind: 'position'; book_id: number; title: string; track: number; seconds: number; listened: number }
-  | { kind: 'readpos'; lib: Lib; book_id: number; title: string; xpointer?: string | null; page?: number | null }
+  | { kind: 'position'; book_id: number; title: string; track: number; seconds: number; listened: number; at?: number }
+  | { kind: 'readpos'; lib: Lib; book_id: number; title: string; xpointer?: string | null; page?: number | null; at?: number }
   | { kind: 'mark'; key: string; book_id: number; label: string; m: NewMark }
   | { kind: 'unmark'; id: string; book_id: number; label: string }
   | { kind: 'resolve'; item: string; book_id: number; label: string; definition: string | null; resolved: boolean }
@@ -135,9 +135,9 @@ const run = (p: Pending): Promise<unknown> =>
     : p.kind === 'pins'
       ? api.setPins(p.pins)
       : p.kind === 'position'
-        ? api.position(p.book_id, { track: p.track, seconds: p.seconds, listened: p.listened })
+        ? api.position(p.book_id, { track: p.track, seconds: p.seconds, listened: p.listened, at: p.at && p.at / 1000 })
         : p.kind === 'readpos'
-          ? api.readPosition(p.lib, p.book_id, { xpointer: p.xpointer, page: p.page })
+          ? api.readPosition(p.lib, p.book_id, { xpointer: p.xpointer, page: p.page, at: p.at && p.at / 1000 })
           : p.kind === 'mark'
             ? api.addMark(p.book_id, p.m)
             : p.kind === 'unmark'

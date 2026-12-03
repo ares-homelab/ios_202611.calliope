@@ -6,6 +6,7 @@ import { F, fs, S, useTheme } from '../theme';
 import { Art } from './art';
 import { Icon } from './icon';
 import { Empty, ErrorBox, useUi } from './ui';
+import { Marquee } from './marquee';
 
 /** sheet of album covers or artist pictures from ares; the pick is written into the music folder */
 export function ArtPicker({ kind, id, title, open, onClose, onDone }: { kind: 'album' | 'artist'; id: string; title: string; open: boolean; onClose: () => void; onDone: () => void }) {
@@ -43,7 +44,7 @@ export function ArtPicker({ kind, id, title, open, onClose, onDone }: { kind: 'a
             <Text accessibilityRole="header" style={{ fontFamily: F.heavy, fontSize: fs(18), color: c.text }}>
               {kind === 'album' ? 'choose cover' : 'choose picture'}
             </Text>
-            <Text numberOfLines={1} style={u.muted}>{title}</Text>
+            <Marquee style={u.muted}>{title}</Marquee>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="close" onPress={onClose} hitSlop={8} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.raised, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="close" size={18} color={c.text} />

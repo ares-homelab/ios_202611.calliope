@@ -6,9 +6,10 @@ import { Avatar, Button, Cover, ErrorBox, Screen, SectionHead, useUi } from '../
 import { useAudiobooks, useHome, useMixes, useRecap } from '../../../data';
 import { clock, hm } from '../../../format';
 import { listen, openContext } from '../../../play';
-import { current, remaining, useHistory, usePlayer, type Context } from '../../../player';
+import { current, remaining, useHistory, usePlayerWith, type Context } from '../../../player';
 import { refreshAll, useNet, useOutbox, type Pending } from '../../../store';
 import { F, fs, inkOn, S, useTheme } from '../../../theme';
+import { Marquee } from '../../../components/marquee';
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 
@@ -27,12 +28,12 @@ export function PickCard({ eyebrow, title, sub, color, onPress, width = 165 }: {
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ width, height: 152, borderRadius: 14, backgroundColor: color, padding: 12, justifyContent: 'space-between', opacity: pressed ? 0.85 : 1 })}>
       <Text style={{ fontFamily: F.sansBold, fontSize: fs(12), color: on.soft }}>{eyebrow}</Text>
       <View>
-        <Text numberOfLines={3} style={{ fontFamily: F.black, fontSize: fs(17), lineHeight: fs(19), color: on.ink }}>
+        <Marquee style={{ fontFamily: F.black, fontSize: fs(17), lineHeight: fs(19), color: on.ink }}>
           {title}
-        </Text>
-        <Text numberOfLines={2} style={{ marginTop: 6, fontFamily: F.sansBold, fontSize: fs(12), color: on.soft }}>
+        </Marquee>
+        <Marquee containerStyle={{ marginTop: 6 }} style={{ fontFamily: F.sansBold, fontSize: fs(12), color: on.soft }}>
           {sub}
-        </Text>
+        </Marquee>
       </View>
     </Pressable>
   );
@@ -43,9 +44,9 @@ function Recent({ h }: { h: Context }) {
   return (
     <Pressable accessibilityRole="button" onPress={() => openContext(h)} style={{ width: 108, gap: 6 }}>
       {h.kind === 'book' ? <Cover id={h.bookId} title={h.title} width={108} height={108} radius={10} plain /> : <Art id={h.coverArt} seed={h.id} size={108} radius={10} />}
-      <Text numberOfLines={2} style={{ fontFamily: F.sansMedium, fontSize: fs(13), color: c.text }}>
+      <Marquee style={{ fontFamily: F.sansMedium, fontSize: fs(13), color: c.text }}>
         {h.title}
-      </Text>
+      </Marquee>
     </Pressable>
   );
 }
@@ -58,14 +59,14 @@ export default function Home() {
   const mixes = useMixes();
   const books = useAudiobooks();
   const history = useHistory();
-  const player = usePlayer();
+  const t = usePlayerWith(current);
+  const left = usePlayerWith((p) => (current(p)?.kind === 'book' ? Math.round(remaining(p) / 60) : 0));
   const net = useNet();
   const outbox = useOutbox();
   const offline = net.online === false;
   const h = home.data;
   const r = recap.data;
   const month = MONTHS[new Date().getMonth()];
-  const t = current(player);
   const lastBook = t?.kind === 'book' ? t : null;
   const ongoing = (books.data ?? []).find((b) => b.id !== lastBook?.bookId && b.resume && b.resume.progress > 0);
 
@@ -75,7 +76,7 @@ export default function Home() {
       key: 'book',
       eyebrow: 'continue · audiobook',
       title: lastBook.album ?? lastBook.title,
-      sub: `${hm(remaining(player) / 3600)} left · ${lastBook.title}`,
+      sub: `${hm(left / 60)} left · ${lastBook.title}`,
       color: swatch(String(lastBook.bookId)),
       onPress: () => listen(lastBook.bookId!),
     });

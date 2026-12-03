@@ -9,6 +9,7 @@ import { F, fs, useTheme } from '../theme';
 import { openAudiobook, openBook } from './bits';
 import { Icon } from './icon';
 import { Cover, useUi } from './ui';
+import { Marquee } from './marquee';
 
 /** read: the whole library, every book opens its page; listen: only books with audio, which play */
 export type Mode = 'read' | 'listen';
@@ -111,12 +112,12 @@ export function BookTile({ b, lib, width, mode }: { b: Item; lib: Library; width
   return (
     <Pressable accessibilityRole="button" onPress={() => pressBook(b, lib, mode)} onLongPress={() => openItem(b)} style={({ pressed }) => ({ width, gap: 5, opacity: pressed ? 0.7 : 1 })}>
       <Cover id={b.id} lib={b.lib} title={b.title} author={authors(b.authors)} hasCover={b.has_cover} width={width} height={Math.round(width * 1.5)} radius={5} />
-      <Text style={{ fontFamily: F.sansBold, fontSize: fs(12), lineHeight: fs(15), color: c.text }} numberOfLines={2}>
+      <Marquee style={{ fontFamily: F.sansBold, fontSize: fs(12), lineHeight: fs(15), color: c.text }}>
         {b.title}
-      </Text>
-      <Text style={u.muted} numberOfLines={1}>
+      </Marquee>
+      <Marquee style={u.muted}>
         {authors(b.authors)}
-      </Text>
+      </Marquee>
       {line ? (
         <Text style={[u.muted, { fontSize: fs(10.5), color: mode === 'listen' ? c.accent : c.muted }]} numberOfLines={2}>
           {line}

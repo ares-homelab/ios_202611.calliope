@@ -2,12 +2,13 @@ import { router } from 'expo-router';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { download, groupState, removeGroup, useDownloads } from '../downloads';
 import { nd, type Album, type Song } from '../navidrome';
-import { addLast, addNext, current, songTrack, usePlayer } from '../player';
+import { addLast, addNext, current, songTrack, usePlayerWith } from '../player';
 import { F, fs, useTheme } from '../theme';
 import { mmss } from './controls';
 import { Art } from './art';
 import { Icon } from './icon';
 import { useUi } from './ui';
+import { Marquee } from './marquee';
 
 export const openAlbum = (id?: string) => id && router.push({ pathname: '/album/[id]', params: { id } });
 export const openArtist = (id?: string) => id && router.push({ pathname: '/artist/[id]', params: { id } });
@@ -27,9 +28,8 @@ export function songMenu(s: Song) {
 export function SongRow({ s, n, art, sub, onPress }: { s: Song; n?: number; art?: boolean; sub?: string; onPress: () => void }) {
   const u = useUi();
   const { c } = useTheme();
-  const p = usePlayer();
+  const on = usePlayerWith((p) => current(p)?.song?.id === s.id);
   const dl = useDownloads();
-  const on = current(p)?.song?.id === s.id;
   return (
     <Pressable
       accessibilityRole="button"
@@ -41,13 +41,13 @@ export function SongRow({ s, n, art, sub, onPress }: { s: Song; n?: number; art?
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={[u.row, { gap: 6 }]}>
           {on ? <Icon name="bars" size={14} color={c.accent} /> : null}
-          <Text numberOfLines={1} style={{ flex: 1, fontFamily: on ? F.heavy : F.sansBold, fontSize: fs(15), color: on ? c.accent : c.text }}>
+          <Marquee containerStyle={{ flex: 1 }} style={{ fontFamily: on ? F.heavy : F.sansBold, fontSize: fs(15), color: on ? c.accent : c.text }}>
             {s.title}
-          </Text>
+          </Marquee>
         </View>
-        <Text numberOfLines={1} style={u.muted}>
+        <Marquee style={u.muted}>
           {sub ?? [art ? s.artist : null, s.duration ? mmss(s.duration) : null].filter(Boolean).join(' · ')}
-        </Text>
+        </Marquee>
       </View>
       {dl.saved[`s:${s.id}`] ? <Icon name="downloaded" size={16} color={c.muted} /> : null}
       <Pressable accessibilityRole="button" accessibilityLabel="more" onPress={() => songMenu(s)} hitSlop={8}>
@@ -63,12 +63,12 @@ export function AlbumTile({ a, size = 160 }: { a: Album; size?: number }) {
     <Pressable accessibilityRole="button" onPress={() => openAlbum(a.id)} style={{ width: size, gap: 6 }}>
       <Art id={a.coverArt} seed={a.id} size={size} radius={10} />
       <View>
-        <Text numberOfLines={1} style={{ fontFamily: F.sansBold, fontSize: fs(13), color: c.text }}>
+        <Marquee style={{ fontFamily: F.sansBold, fontSize: fs(13), color: c.text }}>
           {a.name}
-        </Text>
-        <Text numberOfLines={1} style={{ fontFamily: F.sans, fontSize: fs(12), color: c.muted }}>
+        </Marquee>
+        <Marquee style={{ fontFamily: F.sans, fontSize: fs(12), color: c.muted }}>
           {a.artist}
-        </Text>
+        </Marquee>
       </View>
     </Pressable>
   );

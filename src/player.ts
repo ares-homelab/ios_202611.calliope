@@ -104,8 +104,20 @@ export const usePlayer = () =>
     () => state,
   );
 export const current = (s = state): Track | undefined => s.queue[s.index];
+/** one slice of the player state; re-renders only when that slice changes, not on every tick of the clock */
+export const usePlayerWith = <T,>(pick: (s: PlayerState) => T) =>
+  useSyncExternalStore(
+    (fn) => {
+      listeners.add(fn);
+      return () => {
+        listeners.delete(fn);
+      };
+    },
+    () => pick(state),
+  );
 
-const players = [createAudioPlayer(null, { updateInterval: 500 }), createAudioPlayer(null, { updateInterval: 500 })];
+// keepAudioSessionActive: otherwise expo-audio drops the audio session when a track ends, and in the background ios won't let the next one start
+const players = [0, 1].map(() => createAudioPlayer(null, { updateInterval: 500, keepAudioSessionActive: true }));
 let player = players[0];
 let fade: { from: AudioPlayer; timer: ReturnType<typeof setInterval> } | null = null;
 let userVolume = 1;
@@ -177,12 +189,27 @@ async function bookArt(id: number) {
   }
 }
 
+let locked: { player: AudioPlayer; book: boolean } | null = null;
 async function lockScreen(t: Track) {
   const meta = { title: t.title, artist: t.artist, albumTitle: t.album };
   const book = t.kind === 'book';
-  player.setActiveForLockScreen(true, meta, { showSeekForward: book, showSeekBackward: book });
+  // every setActiveForLockScreen adds another set of remote command handlers in expo-audio, so only when something changes
+  if (locked?.player !== player || locked.book !== book) {
+    player.setActiveForLockScreen(true, meta, { showSeekForward: book, showSeekBackward: book });
+    locked = { player, book };
+  } else player.updateLockScreenMetadata(meta);
   const artworkUrl = book ? await bookArt(t.bookId!) : nd.coverUrl(t.song?.coverArt, 600);
   if (artworkUrl && current()?.key === t.key) player.updateLockScreenMetadata({ ...meta, artworkUrl });
+}
+
+export type BookSpot = { track: number; seconds: number; at: number };
+let spots: Record<string, BookSpot> = readJson('book-spots.json', {});
+/** this iphone's last spot in a book, with when it was taken */
+export const spotOf = (id: number): BookSpot | undefined => spots[id];
+/** keeps a spot that came from ares without sending it back */
+export function saveSpot(id: number, s: BookSpot) {
+  spots = { ...spots, [id]: s };
+  writeJson('book-spots.json', spots);
 }
 
 /** sends the book position to ares (kosync + listening time); kept in the outbox while ares is away */
@@ -191,8 +218,11 @@ function saveBook(force = false) {
   if (!t || t.kind !== 'book') return;
   if (!force && Date.now() - lastSave < 15000) return;
   lastSave = Date.now();
-  const p = { kind: 'position' as const, book_id: t.bookId!, title: t.album ?? t.title, track: t.n!, seconds: Math.round(state.time), listened: Math.round(listened) };
+  const p = { kind: 'position' as const, book_id: t.bookId!, title: t.album ?? t.title, track: t.n!, seconds: Math.round(state.time), listened: Math.round(listened), at: Date.now() };
+  const was = spots[p.book_id];
+  if (was && was.track === p.track && Math.abs(was.seconds - p.seconds) < 2 && !p.listened) return;
   listened = 0;
+  saveSpot(p.book_id, { track: p.track, seconds: p.seconds, at: p.at });
   perform(p).catch(() => {});
 }
 
@@ -326,12 +356,12 @@ AppState.addEventListener('change', (a) => {
 });
 
 /** starts a new queue; songs follow the shuffle setting (`shuffle` turns it on or off first) */
-export function playQueue(queue: Track[], index = 0, at = 0, ctx?: Context, shuffle?: boolean) {
+export function playQueue(queue: Track[], index = 0, at = 0, ctx?: Context, shuffle?: boolean, autoplay = true) {
   if (ctx) remember(ctx);
   const mix = queue[index]?.kind === 'song' && (shuffle ?? state.shuffle);
   if (mix) set({ queue: startShuffled(queue, index), order: queue, label: ctx?.title ?? '', shuffle: true });
   else set({ queue, order: [], label: ctx?.title ?? '', shuffle: shuffle === false ? false : state.shuffle });
-  load(mix ? 0 : index, at, true);
+  load(mix ? 0 : index, at, autoplay);
 }
 
 export function play() {
