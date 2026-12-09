@@ -304,7 +304,9 @@ export type FindKind = 'tv' | 'movies' | 'music' | 'books' | 'comics' | 'manga';
 export type FindStatus = 'new' | 'wanted' | 'downloading' | 'partial' | 'done' | 'failed' | 'removed' | 'unknown';
 export type Found = { kind: FindKind; id: string; title: string; creator?: string | null; type?: string | null; source?: string | null; year?: number | null; overview?: string | null; detail?: string | null; poster?: string | null; in_library: boolean; status: FindStatus };
 export type FoundResults = { results: Found[]; errors?: Partial<Record<FindKind, string>>; pending?: FindKind[]; needs?: Partial<Record<FindKind, string>> };
-export type FoundRequest = Pick<Found, 'kind' | 'id' | 'title' | 'creator' | 'type' | 'year' | 'poster' | 'status'> & { added: string; progress?: number | null; detail?: string | null; releases?: PickedRelease[] };
+export type FoundRequest = Pick<Found, 'kind' | 'id' | 'title' | 'creator' | 'type' | 'year' | 'poster' | 'status'> & { added: string; progress?: number | null; detail?: string | null; releases?: PickedRelease[]; pick?: PickInfo | null };
+/** a book's automatic pick: full last error, tries so far, the next automatic try (none once it gave up, or `rule`: the language rule refused it) */
+export type PickInfo = { state: 'searching' | 'sent' | 'failed' | 'gave up' | 'done' | string; error?: string | null; tries: number; next?: string | null; rule?: boolean; note?: string | null };
 /** a release sent to the import queue */
 export type PickedRelease = { id: string; title?: string | null; status: string; error?: string | null };
 export type ReleaseKind = 'tv' | 'movies' | 'music';
@@ -454,6 +456,8 @@ export const api = {
   releases: (f: Pick<Found, 'kind' | 'id'>, part: Part) => request<Releases>(`/search/releases${q({ kind: f.kind, id: f.id, ...part })}`, {}, undefined, 60000),
   grabRelease: (f: Pick<Found, 'kind' | 'id'>, guid: string, part: Part) => request<FoundRequest>('/search/releases/grab', { method: 'POST', body: JSON.stringify({ kind: f.kind, id: f.id, guid, ...part }) }, undefined, 200000),
   findRequests: () => request<FoundRequest[]>('/search/requests', {}, undefined, 30000),
+  retryPick: (id: string) => request<PickInfo>('/search/picks/retry', { method: 'POST', body: JSON.stringify({ id }) }),
+  clearRequests: () => request<{ dropped: number }>('/search/requests/clear', { method: 'POST' }, undefined, 60000),
   wanted: () => request<Wanted>('/wanted'),
   missingCounts: () => request<MissingCounts>('/missing?kind=all', {}, undefined, 60000),
   missing: (kind: MissingKind, page = 1, size = 50) => request<MissingPage>(`/missing${q({ kind, page, size })}`, {}, undefined, 60000),
@@ -462,10 +466,11 @@ export const api = {
   vaultSections: () => request<VaultSection[]>('/vault/sections'),
   vaultImport: (text: string, dry: boolean, section?: string | null) =>
     request<ImportResult>(`/vault/import${q({ dry })}`, { method: 'POST', body: JSON.stringify({ text, section }) }, undefined, 300000),
-  vaultBook: (b: { title: string; author?: string | null; section?: string | null; lang?: 'en' | 'pt' }, again = false) =>
-    request<{ book: ImportBook; write: string | null }>(`/vault/books${q({ again })}`, { method: 'POST', body: JSON.stringify(b) }, undefined, 60000),
+  vaultBook: (b: { title: string; author?: string | null; section?: string | null; lang?: 'en' | 'pt'; id?: string }, again = false) =>
+    request<{ book: ImportBook; write: string | null; picked?: boolean }>(`/vault/books${q({ again })}`, { method: 'POST', body: JSON.stringify(b) }, undefined, 60000),
   vaultExisting: (title: string, author?: string | null) => request<{ existing: VaultNote | null }>(`/vault/books/existing${q({ title, author })}`, {}, undefined, 30000),
-  vaultUse: (note: string) => request<{ note: string; requeued: boolean }>(`/vault/books/${encodeURIComponent(note)}/use`, { method: 'POST' }),
+  vaultUse: (note: string, id?: string) =>
+    request<{ note: string; requeued: boolean; picked?: boolean }>(`/vault/books/${encodeURIComponent(note)}/use`, { method: 'POST', body: JSON.stringify({ id }) }),
   vaultSearch: (text: string) => request<{ results: VaultHit[] }>(`/search${q({ q: text, kind: 'vault' })}`),
   note: (n: { book_id: number; track: number; seconds: number; text: string; quote: string; voice?: boolean }) => request<{ id: string }>('/notes', { method: 'POST', body: JSON.stringify(n) }),
   voiceState: (id: string) => request<{ state: 'pending' | 'done' | 'failed'; text: string; language?: string }>(`/notes/${id}/voice`),

@@ -109,3 +109,17 @@ test('find this knows an existing note from the 409 and asks about it', () => {
   assert.equal(existingAsk({ ...n, sections: [], pending: true })[0], 'this book already has a note in inbox');
   assert.match(existingAsk({ ...n, in_calibre: true })[1], /already in calibre/);
 });
+
+test('a book pick says what happens next', async () => {
+  const { pickNext, pickAction, triesLine } = await import('../src/found.ts');
+  const next = '2026-12-09T15:30:00';
+  assert.equal(pickNext({ state: 'failed', tries: 2, next, rule: false }), 'tries again 9 dec at 15:30');
+  assert.equal(pickNext({ state: 'gave up', tries: 5, next: null, rule: false }), 'gave up after 5 tries');
+  assert.equal(pickNext({ state: 'failed', tries: 1, next: null, rule: true }), 'waits for you to choose an edition');
+  assert.equal(pickNext({ state: 'searching', tries: 1 }), 'looking for an edition now');
+  assert.equal(pickAction({ state: 'failed', rule: true }), 'edition');
+  assert.equal(pickAction({ state: 'gave up', rule: false }), 'retry');
+  assert.equal(pickAction({ state: 'sent' }), null);
+  assert.equal(pickAction(null), null);
+  assert.equal(triesLine(1), '1 try');
+});
