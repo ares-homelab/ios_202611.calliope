@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Text, View } from 'react-native';
-import { api, type FindKind, type Found, type FoundResults } from '../api';
+import { api, ApiError, type FindKind, type Found, type FoundResults } from '../api';
 import { useFindRequests } from '../data';
 import { dayMonth } from '../format';
 import { addNote, canPick, FIND_KINDS, foundLine, isWork, mergeFound, pickedLine, requestLine, requestSource, sourceLine } from '../found';
@@ -11,6 +11,7 @@ import { Icon, type IconName } from './icon';
 import { PickRelease } from './releases';
 import { Bar, Button, Chips, Empty, ErrorBox, SectionHead, StatusPill, useUi } from './ui';
 import { Marquee } from './marquee';
+import { SectionSheet } from './missing';
 
 const ICON: Record<FindKind, IconName> = { tv: 'play', movies: 'play', music: 'music', books: 'book', comics: 'book', manga: 'book' };
 const key = (f: { kind: string; id: string }) => `${f.kind}/${f.id}`;
@@ -38,7 +39,7 @@ function Title({ children }: { children: string }) {
   );
 }
 
-function FoundRow({ f, busy, onAdd, onPick }: { f: Found; busy: boolean; onAdd: () => void; onPick?: () => void }) {
+function FoundRow({ f, busy, onAdd, onPick, onFindThis }: { f: Found; busy: boolean; onAdd: () => void; onPick?: () => void; onFindThis?: () => void }) {
   const u = useUi();
   return (
     <View style={[u.row, u.line, { gap: 14, paddingVertical: 10 }]}>
@@ -57,6 +58,7 @@ function FoundRow({ f, busy, onAdd, onPick }: { f: Found; busy: boolean; onAdd: 
           </Text>
         ) : null}
         {onPick ? <Button label="pick release" kind="outline" onPress={onPick} style={{ alignSelf: 'flex-start', marginTop: 6 }} /> : null}
+        {onFindThis ? <Button label="find this" kind="outline" icon="find" onPress={onFindThis} style={{ alignSelf: 'flex-start', marginTop: 6 }} /> : null}
       </View>
       {f.in_library ? <StatusPill status={f.status === 'wanted' ? 'added' : 'in library'} /> : <Button label="add" kind="outline" busy={busy} onPress={onAdd} />}
     </View>
@@ -155,6 +157,23 @@ export function FindNew({ find }: { find: ReturnType<typeof useFind> }) {
   const [kind, setKind] = useState<'all' | FindKind>('all');
   const [busy, setBusy] = useState<string | null>(null);
   const [picking, setPicking] = useState<{ q: string; f: Found } | null>(null);
+  const [vaulting, setVaulting] = useState<Found | null>(null);
+  const findThis = async (f: Found, section: string, lang?: 'en' | 'pt') => {
+    try {
+      const r = await api.vaultBook({ title: f.title, author: f.creator?.split(', ')[0], section, lang });
+      refreshKeys('missing');
+      Alert.alert('sent to the vault', `${r.book.title} goes to ${r.book.section}; the finder looks for it on its next run.`);
+    } catch (e) {
+      const m = (e as Error).message;
+      if (e instanceof ApiError && e.status === 422 && m.includes('which edition'))
+        Alert.alert('which edition?', m.replace(/^422 /, '').replace(/: which edition.*$/, ''), [
+          { text: 'english', onPress: () => findThis(f, section, 'en') },
+          { text: 'portuguese', onPress: () => findThis(f, section, 'pt') },
+          { text: 'cancel', style: 'cancel' },
+        ]);
+      else Alert.alert('not sent', m);
+    }
+  };
 
   const add = async (f: Found) => {
     setBusy(key(f));
@@ -199,7 +218,14 @@ export function FindNew({ find }: { find: ReturnType<typeof useFind> }) {
           <View key={k}>
             {find.editions ? null : <SectionHead title={k} right={of.length > shown.length ? `all ${of.length}` : undefined} onPress={() => setKind(k)} />}
             {shown.map((f) => (
-              <FoundRow key={key(f)} f={f} busy={busy === key(f)} onAdd={() => confirm(f)} onPick={canPick(f) ? () => setPicking({ q: find.q, f }) : undefined} />
+              <FoundRow
+                key={key(f)}
+                f={f}
+                busy={busy === key(f)}
+                onAdd={() => confirm(f)}
+                onPick={canPick(f) ? () => setPicking({ q: find.q, f }) : undefined}
+                onFindThis={f.kind === 'books' && !f.in_library ? () => setVaulting(f) : undefined}
+              />
             ))}
           </View>
         );
@@ -212,6 +238,7 @@ export function FindNew({ find }: { find: ReturnType<typeof useFind> }) {
         </View>
       ) : null}
       {find.results && !waiting.length && !needs && !errors.length && !all.some((f) => kinds.includes(f.kind)) ? <Empty>nothing found for “{find.q}”.</Empty> : null}
+      <SectionSheet open={!!vaulting} title={vaulting ? `find ${vaulting.title}: add it to` : ''} onClose={() => setVaulting(null)} onPick={(s) => vaulting && findThis(vaulting, s)} />
     </>
   );
 }

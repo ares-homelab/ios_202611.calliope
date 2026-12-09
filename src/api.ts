@@ -271,6 +271,29 @@ export type MixCard = { id?: string | null; name: string; numeral: string; how: 
 export type Mix = { id: string; kind: string; title: string; sub: string; color?: string; sections: MixSection[]; cards?: MixCard[]; interpretation?: string | null };
 export type Wanted = { total: number; items: { title: string; artist: string; album?: string | null; duration?: number | null; plays: number; source: string; sources?: string[] }[] };
 
+export type MissingKind = 'books' | 'songs' | 'tv' | 'movies' | 'comics' | 'manga';
+export type MissingItem = {
+  id: string;
+  title: string;
+  subtitle?: string | null;
+  actions: string[];
+  children: MissingItem[];
+  count?: number;
+  status?: string;
+  progress?: number | null;
+  detail?: string | null;
+  monitored?: boolean | null;
+  poster?: string | null;
+  priority?: string | null;
+  sections?: string[];
+  links?: Record<string, string>;
+};
+export type MissingPage = { kind: MissingKind; total: number; page: number; size: number; items: MissingItem[]; errors?: Record<string, string> };
+export type MissingCounts = { kind: 'all'; counts: Partial<Record<MissingKind, number | null>>; errors?: Record<string, string> };
+export type VaultSection = { name: string; title: string };
+export type ImportBook = { title: string; author: string; lang: string; original?: string | null; section: string; note: string; tags: string[]; priority?: string | null; series?: string | null; series_index?: number | null };
+export type ImportResult = { dry: boolean; section: string; books: ImportBook[]; skipped: { line: string; title: string; reason: string }[]; needs_check: { line: string; reason: string; note?: string }[]; write: string | null };
+export type VaultHit = { kind: 'vault'; id: string; title: string; creator?: string | null; type?: string | null; detail?: string | null; in_library: boolean };
 /** a playlist ares imported from apple music (GET /applemusic/playlists) */
 export type ImportedPlaylist = { name: string; status?: string; songs?: number; added?: number; pending?: number; waiting?: string[]; tracking?: boolean; folder?: string | null };
 export type ImportAnswer = { name: string; status?: string; songs?: number; added?: number; pending?: number; part?: number; parts?: number; received?: number };
@@ -426,6 +449,16 @@ export const api = {
   grabRelease: (f: Pick<Found, 'kind' | 'id'>, guid: string, part: Part) => request<FoundRequest>('/search/releases/grab', { method: 'POST', body: JSON.stringify({ kind: f.kind, id: f.id, guid, ...part }) }, undefined, 200000),
   findRequests: () => request<FoundRequest[]>('/search/requests', {}, undefined, 30000),
   wanted: () => request<Wanted>('/wanted'),
+  missingCounts: () => request<MissingCounts>('/missing?kind=all', {}, undefined, 60000),
+  missing: (kind: MissingKind, page = 1, size = 50) => request<MissingPage>(`/missing${q({ kind, page, size })}`, {}, undefined, 60000),
+  missingAction: (kind: MissingKind, id: string, action: string, value?: string | null) =>
+    request<{ ok: boolean; write?: string }>('/missing/action', { method: 'POST', body: JSON.stringify({ kind, id, action, value }) }, undefined, 60000),
+  vaultSections: () => request<VaultSection[]>('/vault/sections'),
+  vaultImport: (text: string, dry: boolean, section?: string | null) =>
+    request<ImportResult>(`/vault/import${q({ dry })}`, { method: 'POST', body: JSON.stringify({ text, section }) }, undefined, 300000),
+  vaultBook: (b: { title: string; author?: string | null; section?: string | null; lang?: 'en' | 'pt' }) =>
+    request<{ book: ImportBook; write: string | null }>('/vault/books', { method: 'POST', body: JSON.stringify(b) }, undefined, 60000),
+  vaultSearch: (text: string) => request<{ results: VaultHit[] }>(`/search${q({ q: text, kind: 'vault' })}`),
   note: (n: { book_id: number; track: number; seconds: number; text: string; quote: string; voice?: boolean }) => request<{ id: string }>('/notes', { method: 'POST', body: JSON.stringify(n) }),
   voiceState: (id: string) => request<{ state: 'pending' | 'done' | 'failed'; text: string; language?: string }>(`/notes/${id}/voice`),
   fanficBook: (id: number) => request<FanficDetail>(`/fanfic/books/${id}`),
