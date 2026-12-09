@@ -102,9 +102,11 @@ export function SectionHead({ title, right, onPress }: { title: string; right?: 
   const u = useUi();
   return (
     <View style={[u.row, { justifyContent: 'space-between', alignItems: 'baseline' }]}>
-      <Text accessibilityRole="header" style={u.h2}>{title}</Text>
+      <Text accessibilityRole="header" style={[u.h2, { flex: 1, flexShrink: 1 }]}>
+        {title}
+      </Text>
       {right ? (
-        <Pressable onPress={onPress} hitSlop={12} accessibilityRole="button">
+        <Pressable onPress={onPress} hitSlop={12} accessibilityRole="button" style={{ flexShrink: 0, marginLeft: 12 }}>
           <Text style={u.link}>{right}</Text>
         </Pressable>
       ) : null}

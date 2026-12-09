@@ -14,6 +14,15 @@ export const sourceLine = (f: Pick<Found, 'type' | 'source' | 'detail'>) => [f.d
 /** a book found as a work: adding it picks the edition */
 export const isWork = (f: Pick<Found, 'kind' | 'type'>) => f.kind === 'books' && (f.type === 'openlibrary' || f.type === 'hardcover');
 
+/** what "choose an edition" searches for; the api keys its shelfmark search on it */
+export const editionsQuery = (f: Pick<Found, 'title' | 'creator'>) => [f.title, f.creator?.split(', ')[0]].filter(Boolean).join(' ').trim();
+
+/** the top book of a search, when tapping it could ask for its editions: worth starting that search early */
+export const prefetchEditions = (r: Pick<FoundResults, 'results'>) => {
+  const top = r.results.find((f) => f.kind === 'books');
+  return top && isWork(top) && !top.in_library ? editionsQuery(top) : null;
+};
+
 const STATUS: Record<FindStatus, string> = {
   new: 'not added',
   wanted: 'waiting for a release',
