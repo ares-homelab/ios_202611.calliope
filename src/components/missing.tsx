@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, Text, View } from 'react-native';
 import { api, type MissingItem, type MissingKind } from '../api';
@@ -111,6 +112,12 @@ function KindList({ kind }: { kind: MissingKind }) {
               })
             : ask(x, a),
     }));
+    if (kind === 'books')
+      items.unshift({
+        icon: 'search',
+        label: 'search for an edition',
+        onPress: () => router.navigate({ pathname: '/search', params: { q: [x.title, x.subtitle].filter(Boolean).join(' '), kind: 'books', at: String(Date.now()) } }),
+      });
     Object.entries(x.links ?? {}).forEach(([label, url]) => items.push({ icon: 'share', label: `look on ${label}`, onPress: () => Linking.openURL(url) }));
     setMenu({ title: x.title, items });
   };
