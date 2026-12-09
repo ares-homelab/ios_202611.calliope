@@ -48,6 +48,6 @@ Docs: https://docs.expo.dev/eas/index.md
 - `src/player.ts` is the one player (expo-audio) for songs and books: queue, lock screen, sleep timer, smart shuffle, play log to `/plays`, book positions to `/audiobooks/{id}/position`.
 - Styling lives in `src/theme.ts` (one palette, aegean, in dark and light following the system; Inter, spacing) and `src/components/ui.tsx`; screens use `useStyles`/`useTheme`, never hard-coded colors. The design reference is the claude.ai design canvas, page "a · full app".
 - Installed with marsign on ares (free Apple ID): no app extensions or widgets, each needs another App ID and the free account is at its limit. No remote push either: notifications are local (`src/notify.ts`).
-- Changes go to a branch and a pull request; Mars merges, and merging to `main` ships the OTA update.
+- Changes go to a branch and a pull request; Claude Code may merge it once checks pass (Mars 2026-12-08), and merging to `main` ships the OTA update.
 - Names are lowercase (files, folders, commit subjects) unless a tool requires otherwise; code lean, few comments.
 - `app.json` keeps `"slug": "athena"`: it must match the Expo project behind `extra.eas.projectId` (created as athena), or `eas update` refuses and no OTA is published. The name on the phone is `name`.
