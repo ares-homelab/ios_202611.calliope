@@ -32,7 +32,33 @@ export const itemLine = (x: MissingItem) =>
 
 export type SectionGroup = { name: string; items: MissingItem[] };
 
-/** books grouped by their first vault section: inbox first, then the vault's home.md order, unknown sections A→Z; high priority first, then title */
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const SUFFIX = new Set(['jr', 'junior', 'filho', 'neto', 'sobrinho', 'sr', 'ii', 'iii']);
+
+/** sort key of a book's author: the first author's surname, folded ("Surname, First" keeps the part before the comma); '' with no author */
+export function surname(author?: string | null): string {
+  let a = (author ?? '').replace(/\([^)]*\)/g, ' ').split(/\s*(?:&|;|\band\b|\be\b)\s*/)[0].trim();
+  const [head] = a.split(',');
+  if (a.includes(',')) {
+    if (!head.trim().includes(' ')) return fold(head);
+    a = head;
+  }
+  const words = a.split(/\s+/).filter((w) => w && !SUFFIX.has(fold(w).replace(/\.$/, '')));
+  return fold(words[words.length - 1] ?? '');
+}
+
+/** sort key of a title: folded, leading article dropped */
+export const titleKey = (t: string) => fold(t).replace(/^(the|an|a|os|as|o)\s+/, '');
+
+const cmp = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
+
+/** order inside a section: high priority first, then first author's surname A→Z (no author last), then title A→Z without leading article */
+export function byBook(a: MissingItem, b: MissingItem): number {
+  const sa = surname(a.subtitle), sb = surname(b.subtitle);
+  return Number(b.priority === 'high') - Number(a.priority === 'high') || Number(!sa) - Number(!sb) || cmp(sa, sb) || cmp(titleKey(a.title), titleKey(b.title));
+}
+
+/** books grouped by their first vault section: inbox first, then the vault's home.md order, unknown sections A→Z; inside, byBook */
 export function groupBySection(items: MissingItem[], sections: { name: string; order?: number | null }[] = []): SectionGroup[] {
   const order = new Map(sections.map((s, i) => [s.name, s.order ?? 1000 + i]));
   const groups = new Map<string, MissingItem[]>();
@@ -41,8 +67,7 @@ export function groupBySection(items: MissingItem[], sections: { name: string; o
     groups.set(name, [...(groups.get(name) ?? []), x]);
   }
   const rank = (n: string) => (n === 'inbox' ? -1 : (order.get(n) ?? Infinity));
-  const byTitle = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
   return [...groups]
-    .map(([name, xs]) => ({ name, items: xs.sort((a, b) => Number(b.priority === 'high') - Number(a.priority === 'high') || byTitle(a.title, b.title)) }))
-    .sort((a, b) => rank(a.name) - rank(b.name) || byTitle(a.name, b.name));
+    .map(([name, xs]) => ({ name, items: xs.sort(byBook) }))
+    .sort((a, b) => rank(a.name) - rank(b.name) || cmp(a.name, b.name));
 }
