@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
-import { api, type Highlights } from '../../../api';
+import { api, type Highlights, type VaultHit } from '../../../api';
 import { Art } from '../../../components/art';
-import { openAudiobook, openBook, openPath } from '../../../components/bits';
+import { openAudiobook, openBook, openPath, openSection } from '../../../components/bits';
 import { FindNew, useFind } from '../../../components/findnew';
 import { Icon } from '../../../components/icon';
 import { openAlbum, openArtist, SongRow } from '../../../components/music';
@@ -17,7 +17,7 @@ import { refreshKeys } from '../../../store';
 import { F, fs, useTheme } from '../../../theme';
 import { Marquee } from '../../../components/marquee';
 
-type K = 'all' | 'music' | 'audiobooks' | 'books' | 'highlights';
+type K = 'all' | 'music' | 'audiobooks' | 'books' | 'highlights' | 'vault';
 type Music = Awaited<ReturnType<typeof nd.search>>;
 
 const norm = (s: string) =>
@@ -49,7 +49,7 @@ function LibraryResults({ q }: { q: string }) {
   const { c } = useTheme();
   const term = norm(q.trim());
   const [k, setK] = useState<K>('all');
-  const [found, setFound] = useState<{ q: string; music?: Music | null; hl?: Highlights | null }>({ q: '' });
+  const [found, setFound] = useState<{ q: string; music?: Music | null; hl?: Highlights | null; vault?: VaultHit[] }>({ q: '' });
   const books = useBooks();
   const audio = useAudiobooks();
   const paths = usePaths();
@@ -63,6 +63,10 @@ function LibraryResults({ q }: { q: string }) {
           .then((music) => setFound((f) => ({ ...(f.q === query ? f : {}), q: query, music })))
           .catch(() => {});
       api
+        .vaultSearch(query)
+        .then((r) => setFound((f) => ({ ...(f.q === query ? f : {}), q: query, vault: r.results })))
+        .catch(() => {});
+      api
         .highlights({ q: query })
         .then((hl) => setFound((f) => ({ ...(f.q === query ? f : {}), q: query, hl })))
         .catch(() => {});
@@ -72,6 +76,7 @@ function LibraryResults({ q }: { q: string }) {
   const fresh = term.length > 1 && found.q === q.trim();
   const music = fresh ? found.music : null;
   const hl = fresh ? found.hl : null;
+  const vault = fresh ? (found.vault ?? []) : [];
 
   const has = (...xs: (string | null | undefined)[]) => xs.some((x) => x && norm(x).includes(term));
   const ab = term.length > 1 ? (audio.data ?? []).filter((b) => has(b.title, ...b.authors)) : [];
@@ -82,7 +87,7 @@ function LibraryResults({ q }: { q: string }) {
 
   return (
     <>
-      {term.length < 2 ? <StatsBody /> : <Chips<K> items={['all', 'music', 'audiobooks', 'books', 'highlights']} value={k} onChange={setK} />}
+      {term.length < 2 ? <StatsBody /> : <Chips<K> items={['all', 'music', 'audiobooks', 'books', 'highlights', 'vault']} value={k} onChange={setK} />}
 
       {show('music') && music ? (
         <>
@@ -148,7 +153,29 @@ function LibraryResults({ q }: { q: string }) {
           ))}
         </View>
       ) : null}
-      {term.length > 1 && !music?.song?.length && !music?.album?.length && !ab.length && !bk.length && !hl?.highlights.length ? <Empty>nothing found for “{q}”.</Empty> : null}
+      {show('vault') && vault.length ? (
+        <View>
+          <SectionHead title="vault" />
+          {vault.slice(0, k === 'vault' ? 40 : 8).map((v, i) => (
+            <Row
+              key={`${v.id}-${i}`}
+              title={v.type === 'highlight' && v.detail ? `“${v.detail}”` : v.title}
+              sub={[v.type, v.type === 'highlight' ? v.title : v.creator, v.type !== 'highlight' ? v.detail : null].filter(Boolean).join(' · ')}
+              left={<Icon name={v.type === 'highlight' ? 'highlights' : v.type === 'section' || v.type === 'path' ? 'paths' : 'book'} size={24} color={c.accent} />}
+              onPress={() =>
+                v.type === 'section'
+                  ? openSection(v.id.replace(/^sections\//, ''))
+                  : v.type === 'to find'
+                    ? router.push({ pathname: '/missing', params: { kinds: 'books' } })
+                    : v.type === 'path'
+                      ? router.push('/library')
+                      : undefined
+              }
+            />
+          ))}
+        </View>
+      ) : null}
+      {term.length > 1 && !music?.song?.length && !music?.album?.length && !ab.length && !bk.length && !hl?.highlights.length && !vault.length ? <Empty>nothing found for “{q}”.</Empty> : null}
       {term.length > 1 ? (
         <Pressable accessibilityRole="button" onPress={() => router.push('/library')} style={{ paddingVertical: 8 }}>
           <Text style={u.link}>browse the whole library</Text>

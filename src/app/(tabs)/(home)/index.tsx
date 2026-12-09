@@ -3,7 +3,8 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Art, swatch } from '../../../components/art';
 import { Icon } from '../../../components/icon';
 import { Avatar, Button, Cover, ErrorBox, Screen, SectionHead, useUi } from '../../../components/ui';
-import { useAudiobooks, useHome, useMixes, useRecap } from '../../../data';
+import { useAudiobooks, useHome, useMissingCounts, useMixes, useRecap } from '../../../data';
+import { countLine } from '../../../missing';
 import { clock, hm } from '../../../format';
 import { listen, openContext } from '../../../play';
 import { current, remaining, useHistory, usePlayerWith, type Context } from '../../../player';
@@ -58,6 +59,7 @@ export default function Home() {
   const recap = useRecap();
   const mixes = useMixes();
   const books = useAudiobooks();
+  const missing = useMissingCounts();
   const history = useHistory();
   const t = usePlayerWith(current);
   const left = usePlayerWith((p) => (current(p)?.kind === 'book' ? Math.round(remaining(p) / 60) : 0));
@@ -144,6 +146,15 @@ export default function Home() {
               {path.name} path · {path.eta ? `done around ${path.eta} at your pace` : `${path.read} of ${path.total} read`}
             </Text>
           ) : null}
+        </View>
+        <Icon name="next" size={20} color={c.muted} />
+      </Pressable>
+
+      <Pressable accessibilityRole="button" onPress={() => router.push('/missing')} style={({ pressed }) => [u.row, { borderRadius: 16, backgroundColor: c.panel, padding: 14, gap: 14, opacity: pressed ? 0.85 : 1 }]}>
+        <Icon name="find" size={22} color={c.accent} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ fontFamily: F.heavy, fontSize: fs(15), color: c.text }}>missing</Text>
+          <Text style={u.soft}>{missing.data ? countLine(missing.data.counts) || 'nothing missing' : 'books, songs, tv, movies, comics and manga not on ares yet'}</Text>
         </View>
         <Icon name="next" size={20} color={c.muted} />
       </Pressable>

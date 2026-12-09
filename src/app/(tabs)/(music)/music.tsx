@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-na
 import { Art, swatch } from '../../../components/art';
 import { Icon } from '../../../components/icon';
 import { AlbumTile, openArtist, SongRow } from '../../../components/music';
+import { MissingBody } from '../../../components/missing';
 import { Button, Chips, Empty, ErrorBox, Screen, SectionHead, useUi } from '../../../components/ui';
 import { useAlbums, useArtists, useMixes, usePlaylists, useSongs, useStarred } from '../../../data';
 import { useDownloads } from '../../../downloads';
@@ -14,7 +15,7 @@ import { count } from '../../../format';
 import { byFolder } from '../../../playlists';
 import { Marquee } from '../../../components/marquee';
 
-type V = 'pinned' | 'playlists' | 'albums' | 'artists' | 'songs' | 'downloaded';
+type V = 'pinned' | 'playlists' | 'albums' | 'artists' | 'songs' | 'downloaded' | 'missing';
 
 function ListRow({ title, sub, color, art, onPress, icon }: { title: string; sub: string; color?: string; art?: string; onPress: () => void; icon?: 'heart' | 'sparkle' }) {
   const u = useUi();
@@ -156,8 +157,8 @@ export default function Music() {
         <ErrorBox error="navidrome isn't signed in yet" onRetry={() => router.push('/settings/connection')} />
       ) : (
         <>
-          <Chips<V> items={['pinned', 'playlists', 'albums', 'artists', 'songs', 'downloaded']} value={view} onChange={setView} />
-          {view === 'pinned' || view === 'playlists' ? <Pinned /> : view === 'albums' ? <Albums /> : view === 'artists' ? <Artists /> : view === 'songs' ? <Songs /> : <Downloaded />}
+          <Chips<V> items={['pinned', 'playlists', 'albums', 'artists', 'songs', 'downloaded', 'missing']} value={view} onChange={setView} />
+          {view === 'pinned' || view === 'playlists' ? <Pinned /> : view === 'albums' ? <Albums /> : view === 'artists' ? <Artists /> : view === 'songs' ? <Songs /> : view === 'missing' ? <MissingBody kinds={['songs']} /> : <Downloaded />}
         </>
       )}
     </Screen>
