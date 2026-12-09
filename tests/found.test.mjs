@@ -111,15 +111,22 @@ test('find this knows an existing note from the 409 and asks about it', () => {
 });
 
 test('a book pick says what happens next', async () => {
-  const { pickNext, pickAction, triesLine } = await import('../src/found.ts');
+  const { pickNext, pickActions, triesLine } = await import('../src/found.ts');
   const next = '2026-12-09T15:30:00';
   assert.equal(pickNext({ state: 'failed', tries: 2, next, rule: false }), 'tries again 9 dec at 15:30');
   assert.equal(pickNext({ state: 'gave up', tries: 5, next: null, rule: false }), 'gave up after 5 tries');
   assert.equal(pickNext({ state: 'failed', tries: 1, next: null, rule: true }), 'waits for you to choose an edition');
   assert.equal(pickNext({ state: 'searching', tries: 1 }), 'looking for an edition now');
-  assert.equal(pickAction({ state: 'failed', rule: true }), 'edition');
-  assert.equal(pickAction({ state: 'gave up', rule: false }), 'retry');
-  assert.equal(pickAction({ state: 'sent' }), null);
-  assert.equal(pickAction(null), null);
+  const both = ['retry', 'edition'];
+  assert.deepEqual(pickActions({ state: 'failed', rule: true, edition: true }), both);
+  assert.deepEqual(pickActions({ state: 'gave up', rule: false, edition: true, error: 'no edition matches well, choose one by hand' }), both);
+  assert.deepEqual(pickActions({ state: 'gave up', rule: false, edition: false, error: 'shelfmark is down' }), ['retry']);
+  // an older api without the flag: the messages
+  for (const error of ['original language is spanish, choose an edition by hand', 'original language unknown, choose an edition by hand', 'no english edition matches well (found other languages), choose one by hand', 'no edition matches well, choose one by hand'])
+    assert.deepEqual(pickActions({ state: 'failed', error }), both, error);
+  assert.deepEqual(pickActions({ state: 'failed', rule: true }), both);
+  assert.deepEqual(pickActions({ state: 'failed', error: 'original language not checked (open library is busy)' }), ['retry']);
+  assert.deepEqual(pickActions({ state: 'sent' }), []);
+  assert.deepEqual(pickActions(null), []);
   assert.equal(triesLine(1), '1 try');
 });

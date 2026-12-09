@@ -121,6 +121,11 @@ export const pickNext = (p: Pick<PickInfo, 'state' | 'tries' | 'next' | 'rule'>)
   return p.next ? `tries again ${when(p.next)}` : 'not tried again by itself';
 };
 
-/** a failed pick can be tried again; a language-rule refusal needs an edition chosen by hand */
-export const pickAction = (p?: Pick<PickInfo, 'state' | 'rule'> | null): 'retry' | 'edition' | null =>
-  !p || (p.state !== 'failed' && p.state !== 'gave up') ? null : p.rule ? 'edition' : 'retry';
+/** the pick failed for want of a good edition (none matched, or the language rule refused it): the api's `edition` flag,
+ * else (an older api) the messages it writes then */
+export const editionError = (p: Pick<PickInfo, 'rule' | 'edition' | 'error'>) =>
+  p.edition ?? (!!p.rule || /choose (one|an edition) by hand$/.test(p.error ?? ''));
+
+/** what can be done about a failed pick: always try again, and choose an edition when the edition was the problem */
+export const pickActions = (p?: Pick<PickInfo, 'state' | 'rule' | 'edition' | 'error'> | null): ('retry' | 'edition')[] =>
+  !p || (p.state !== 'failed' && p.state !== 'gave up') ? [] : editionError(p) ? ['retry', 'edition'] : ['retry'];

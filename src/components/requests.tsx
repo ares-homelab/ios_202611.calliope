@@ -5,12 +5,12 @@ import { Alert, Pressable, Text, View } from 'react-native';
 import { api, type FindKind, type FoundRequest } from '../api';
 import { useFindRequests } from '../data';
 import { dayMonth } from '../format';
-import { editionsQuery, pickAction, pickedLine, pickNext, requestLine, requestSource, triesLine } from '../found';
+import { editionsQuery, pickActions, pickedLine, pickNext, requestLine, requestSource, triesLine } from '../found';
 import { refreshKeys } from '../store';
 import { F, fs, useTheme } from '../theme';
 import { Icon, type IconName } from './icon';
 import { Marquee } from './marquee';
-import { Sheet, type SheetItem } from './sheet';
+import { Sheet } from './sheet';
 import { Bar, Button, Empty, ErrorBox, useUi } from './ui';
 
 const ICON: Record<FindKind, IconName> = { tv: 'play', movies: 'play', music: 'music', books: 'book', comics: 'book', manga: 'book' };
@@ -36,28 +36,26 @@ function Detail({ r, onClose }: { r: FoundRequest | null; onClose: () => void })
   const { c } = useTheme();
   const p = r?.pick;
   const error = p?.error ?? (r?.status === 'failed' ? r.detail : null);
-  const act = pickAction(p);
-  const retry = async () => {
-    if (!r) return;
-    try {
-      await api.retryPick(r.id);
-      refreshKeys('search/requests', 'missing');
-    } catch (e) {
-      Alert.alert('not tried again', (e as Error).message);
-    }
+  const acts = pickActions(p);
+  const later = (f: () => void) => {
+    onClose();
+    setTimeout(f, 350);
   };
-  const items: SheetItem[] = !r
-    ? []
-    : act === 'retry'
-      ? [{ icon: 'sync', label: 'try again', onPress: retry }]
-      : act === 'edition'
-        ? [{ icon: 'find', label: 'choose an edition', onPress: () => router.navigate({ pathname: '/search', params: { q: editionsQuery(r), kind: 'books', editions: '1', at: String(Date.now()) } }) }]
-        : [];
+  const retry = () =>
+    later(async () => {
+      if (!r) return;
+      try {
+        await api.retryPick(r.id);
+        refreshKeys('search/requests', 'missing');
+      } catch (e) {
+        Alert.alert('not tried again', (e as Error).message);
+      }
+    });
+  const edition = () => later(() => r && router.navigate({ pathname: '/search', params: { q: editionsQuery(r), kind: 'books', editions: '1', at: String(Date.now()) } }));
   return (
     <Sheet
       open={!!r}
       onClose={onClose}
-      items={items}
       head={
         r ? (
           <View style={{ gap: 6 }}>
@@ -72,6 +70,12 @@ function Detail({ r, onClose }: { r: FoundRequest | null; onClose: () => void })
                 {[pickedLine(x), x.title].filter(Boolean).join(' · ')}
               </Text>
             ))}
+            {acts.length ? (
+              <View style={[u.row, { gap: 10, paddingTop: 10 }]}>
+                {acts.includes('retry') ? <Button label="try again" icon="sync" kind={acts.length > 1 ? 'outline' : 'primary'} onPress={retry} style={{ flex: 1, minHeight: 44, borderRadius: 12 }} /> : null}
+                {acts.includes('edition') ? <Button label="choose an edition" icon="find" onPress={edition} style={{ flex: 1 }} /> : null}
+              </View>
+            ) : null}
           </View>
         ) : undefined
       }
@@ -129,7 +133,7 @@ export function Requests() {
                 {r.detail}
               </Text>
             ) : null}
-            {r.pick && pickAction(r.pick) ? (
+            {r.pick && pickActions(r.pick).length ? (
               <Text numberOfLines={1} style={u.soft}>
                 {pickNext(r.pick)}
               </Text>
