@@ -1,4 +1,4 @@
-import type { FindKind, FindStatus, Found, FoundRequest, FoundResults, Part, PickedRelease, Release } from './api';
+import type { FindKind, FindStatus, Found, FoundRequest, FoundResults, Part, PickedRelease, Release, VaultNote } from './api';
 
 export const FIND_KINDS: FindKind[] = ['tv', 'movies', 'music', 'books', 'comics', 'manga'];
 
@@ -89,3 +89,16 @@ export function mergeFound(old: FoundResults, kind: FindKind, next: FoundResults
     needs: old.needs,
   };
 }
+
+/** the existing note in a find this 409 (`ApiError.detail`), if that's what it was */
+export const existingNote = (detail: unknown): VaultNote | null => {
+  const e = (detail as { existing?: VaultNote } | null | undefined)?.existing;
+  return e && typeof e.note === 'string' ? e : null;
+};
+
+/** the question find this asks when the book already has a note: [alert title, message] */
+export const existingAsk = (n: Pick<VaultNote, 'title' | 'author' | 'sections' | 'in_calibre' | 'pending'>): [string, string] => {
+  const where = n.sections.length ? n.sections.join(', ') : 'inbox';
+  const state = n.pending ? 'not written to the vault yet' : n.in_calibre ? 'already in calibre' : 'not in calibre yet';
+  return [`this book already has a note in ${where}`, `${n.title}${n.author ? ` by ${n.author}` : ''}, ${state}. use it?`];
+};

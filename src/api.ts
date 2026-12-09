@@ -293,6 +293,8 @@ export type MissingCounts = { kind: 'all'; counts: Partial<Record<MissingKind, n
 export type VaultSection = { name: string; title: string };
 export type ImportBook = { title: string; author: string; lang: string; original?: string | null; section: string; note: string; tags: string[]; priority?: string | null; series?: string | null; series_index?: number | null };
 export type ImportResult = { dry: boolean; section: string; books: ImportBook[]; skipped: { line: string; title: string; reason: string }[]; needs_check: { line: string; reason: string; note?: string }[]; write: string | null };
+/** a book note find this would duplicate (or one still waiting to be written: pending) */
+export type VaultNote = { note: string; title: string; author: string; sections: string[]; in_calibre: boolean; pending: boolean };
 export type VaultHit = { kind: 'vault'; id: string; title: string; creator?: string | null; type?: string | null; detail?: string | null; in_library: boolean };
 /** a playlist ares imported from apple music (GET /applemusic/playlists) */
 export type ImportedPlaylist = { name: string; status?: string; songs?: number; added?: number; pending?: number; waiting?: string[]; tracking?: boolean; folder?: string | null };
@@ -316,6 +318,8 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** the api's `detail` when it isn't plain text (find this's existing note) */
+    public detail?: unknown,
   ) {
     super(message);
   }
@@ -380,11 +384,13 @@ async function request<T>(path: string, init: RequestInit = {}, cfg: { url: stri
   setNet(true);
   if (!res.ok) {
     let detail = res.statusText;
+    let extra: unknown;
     try {
       const body = await res.json();
       if (typeof body.detail === 'string') detail = body.detail;
+      else if (typeof body.detail?.message === 'string') [detail, extra] = [body.detail.message, body.detail];
     } catch {}
-    throw new ApiError(res.status, res.status === 401 || res.status === 403 ? 'the token was refused' : `${res.status} ${detail}`);
+    throw new ApiError(res.status, res.status === 401 || res.status === 403 ? 'the token was refused' : `${res.status} ${detail}`, extra);
   }
   return (await res.json()) as T;
 }
@@ -456,8 +462,10 @@ export const api = {
   vaultSections: () => request<VaultSection[]>('/vault/sections'),
   vaultImport: (text: string, dry: boolean, section?: string | null) =>
     request<ImportResult>(`/vault/import${q({ dry })}`, { method: 'POST', body: JSON.stringify({ text, section }) }, undefined, 300000),
-  vaultBook: (b: { title: string; author?: string | null; section?: string | null; lang?: 'en' | 'pt' }) =>
-    request<{ book: ImportBook; write: string | null }>('/vault/books', { method: 'POST', body: JSON.stringify(b) }, undefined, 60000),
+  vaultBook: (b: { title: string; author?: string | null; section?: string | null; lang?: 'en' | 'pt' }, again = false) =>
+    request<{ book: ImportBook; write: string | null }>(`/vault/books${q({ again })}`, { method: 'POST', body: JSON.stringify(b) }, undefined, 60000),
+  vaultExisting: (title: string, author?: string | null) => request<{ existing: VaultNote | null }>(`/vault/books/existing${q({ title, author })}`, {}, undefined, 30000),
+  vaultUse: (note: string) => request<{ note: string; requeued: boolean }>(`/vault/books/${encodeURIComponent(note)}/use`, { method: 'POST' }),
   vaultSearch: (text: string) => request<{ results: VaultHit[] }>(`/search${q({ q: text, kind: 'vault' })}`),
   note: (n: { book_id: number; track: number; seconds: number; text: string; quote: string; voice?: boolean }) => request<{ id: string }>('/notes', { method: 'POST', body: JSON.stringify(n) }),
   voiceState: (id: string) => request<{ state: 'pending' | 'done' | 'failed'; text: string; language?: string }>(`/notes/${id}/voice`),

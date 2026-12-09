@@ -1,10 +1,10 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Text, View } from 'react-native';
-import { api, ApiError, type FindKind, type Found, type FoundResults } from '../api';
+import { api, ApiError, type FindKind, type Found, type FoundResults, type VaultNote } from '../api';
 import { useFindRequests } from '../data';
 import { dayMonth } from '../format';
-import { addNote, canPick, editionsQuery, FIND_KINDS, foundLine, isWork, mergeFound, pickedLine, prefetchEditions, requestLine, requestSource, sourceLine } from '../found';
+import { addNote, canPick, editionsQuery, existingAsk, existingNote, FIND_KINDS, foundLine, isWork, mergeFound, pickedLine, prefetchEditions, requestLine, requestSource, sourceLine } from '../found';
 import { refreshKeys } from '../store';
 import { F, fs, useTheme } from '../theme';
 import { Icon, type IconName } from './icon';
@@ -167,18 +167,47 @@ export function FindNew({ find, start = 'all' }: { find: ReturnType<typeof useFi
   const [kind, setKind] = useState<'all' | FindKind>(start);
   const [busy, setBusy] = useState<string | null>(null);
   const [picking, setPicking] = useState<{ q: string; f: Found } | null>(null);
-  const [vaulting, setVaulting] = useState<Found | null>(null);
-  const findThis = async (f: Found, section: string, lang?: 'en' | 'pt') => {
+  const [vaulting, setVaulting] = useState<{ f: Found; again: boolean } | null>(null);
+  const author = (f: Found) => f.creator?.split(', ')[0];
+  const reuseNote = async (n: VaultNote) => {
     try {
-      const r = await api.vaultBook({ title: f.title, author: f.creator?.split(', ')[0], section, lang });
+      const r = await api.vaultUse(n.note);
+      refreshKeys('missing');
+      Alert.alert('using the note', r.requeued ? `${n.title}: the finder looks for it again on its next run.` : `${n.title} is already in calibre.`);
+    } catch (e) {
+      Alert.alert('not done', (e as Error).message);
+    }
+  };
+  /** the book already has a note: use it, make a second one (section picker, or straight on when one was picked), or stop */
+  const askExisting = (f: Found, n: VaultNote, section?: string, lang?: 'en' | 'pt') => {
+    const [title, message] = existingAsk(n);
+    Alert.alert(title, message, [
+      { text: 'use it', onPress: () => reuseNote(n) },
+      { text: 'create a new one', onPress: () => (section ? findThis(f, section, lang, true) : setVaulting({ f, again: true })) },
+      { text: 'cancel', style: 'cancel' },
+    ]);
+  };
+  const startFindThis = async (f: Found) => {
+    let n: VaultNote | null = null;
+    try {
+      n = (await api.vaultExisting(f.title, author(f))).existing;
+    } catch {} // the api checks again when the note is sent
+    if (n) askExisting(f, n);
+    else setVaulting({ f, again: false });
+  };
+  const findThis = async (f: Found, section: string, lang?: 'en' | 'pt', again = false) => {
+    try {
+      const r = await api.vaultBook({ title: f.title, author: author(f), section, lang }, again);
       refreshKeys('missing');
       Alert.alert('sent to the vault', `${r.book.title} goes to ${r.book.section}; the finder looks for it on its next run.`);
     } catch (e) {
       const m = (e as Error).message;
-      if (e instanceof ApiError && e.status === 422 && m.includes('which edition'))
+      const n = e instanceof ApiError && e.status === 409 ? existingNote(e.detail) : null;
+      if (n) askExisting(f, n, section, lang);
+      else if (e instanceof ApiError && e.status === 422 && m.includes('which edition'))
         Alert.alert('which edition?', m.replace(/^422 /, '').replace(/: which edition.*$/, ''), [
-          { text: 'english', onPress: () => findThis(f, section, 'en') },
-          { text: 'portuguese', onPress: () => findThis(f, section, 'pt') },
+          { text: 'english', onPress: () => findThis(f, section, 'en', again) },
+          { text: 'portuguese', onPress: () => findThis(f, section, 'pt', again) },
           { text: 'cancel', style: 'cancel' },
         ]);
       else Alert.alert('not sent', m);
@@ -234,7 +263,7 @@ export function FindNew({ find, start = 'all' }: { find: ReturnType<typeof useFi
                 busy={busy === key(f)}
                 onAdd={() => confirm(f)}
                 onPick={canPick(f) ? () => setPicking({ q: find.q, f }) : undefined}
-                onFindThis={f.kind === 'books' && !f.in_library ? () => setVaulting(f) : undefined}
+                onFindThis={f.kind === 'books' && !f.in_library ? () => startFindThis(f) : undefined}
               />
             ))}
           </View>
@@ -248,7 +277,7 @@ export function FindNew({ find, start = 'all' }: { find: ReturnType<typeof useFi
         </View>
       ) : null}
       {find.results && !waiting.length && !needs && !errors.length && !all.some((f) => kinds.includes(f.kind)) ? <Empty>nothing found for “{find.q}”.</Empty> : null}
-      <SectionSheet open={!!vaulting} title={vaulting ? `find ${vaulting.title}: add it to` : ''} onClose={() => setVaulting(null)} onPick={(s) => vaulting && findThis(vaulting, s)} />
+      <SectionSheet open={!!vaulting} title={vaulting ? `find ${vaulting.f.title}: add it to` : ''} onClose={() => setVaulting(null)} onPick={(s) => vaulting && findThis(vaulting.f, s, undefined, vaulting.again)} />
     </>
   );
 }

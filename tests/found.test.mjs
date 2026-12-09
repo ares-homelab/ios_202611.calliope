@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addNote, bytes, canPick, editionsQuery, foundLine, isWork, prefetchEditions, langBadge, mergeFound, partOf, pickedLine, releaseLine, releaseSource, requestLine, requestSource, sourceLine } from '../src/found.ts';
+import { addNote, bytes, canPick, editionsQuery, existingAsk, existingNote, foundLine, isWork, prefetchEditions, langBadge, mergeFound, partOf, pickedLine, releaseLine, releaseSource, requestLine, requestSource, sourceLine } from '../src/found.ts';
 
 test('foundLine leaves out what is missing and says what music is', () => {
   assert.equal(foundLine({ kind: 'tv', year: 2017, creator: 'Netflix' }), 'Netflix · 2017');
@@ -98,4 +98,14 @@ test('the editions prefetch asks exactly what choose an edition asks, only for t
   assert.equal(prefetchEditions({ results: [{ ...work, in_library: true }] }), null);
   assert.equal(prefetchEditions({ results: [{ kind: 'books', type: 'shelfmark', id: 'a/1', title: 'Frankenstein' }, work] }), null);
   assert.equal(prefetchEditions({ results: [{ kind: 'music', id: '1', title: 'x' }] }), null);
+});
+
+test('find this knows an existing note from the 409 and asks about it', () => {
+  const n = { note: 'black reconstruction in america', title: 'Black Reconstruction in America', author: 'W. E. B. Du Bois', sections: ['racism'], in_calibre: false, pending: false };
+  assert.deepEqual(existingNote({ message: 'x', existing: n }), n);
+  assert.equal(existingNote(undefined), null);
+  assert.equal(existingNote({ message: 'x' }), null);
+  assert.deepEqual(existingAsk(n), ['this book already has a note in racism', 'Black Reconstruction in America by W. E. B. Du Bois, not in calibre yet. use it?']);
+  assert.equal(existingAsk({ ...n, sections: [], pending: true })[0], 'this book already has a note in inbox');
+  assert.match(existingAsk({ ...n, in_calibre: true })[1], /already in calibre/);
 });
