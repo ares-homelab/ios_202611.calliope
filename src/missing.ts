@@ -29,3 +29,20 @@ export const itemLine = (x: MissingItem) =>
   [x.subtitle, x.priority === 'high' ? 'priority' : null, x.monitored === false ? 'unmonitored' : null, x.status && x.status !== 'wanted' ? x.status : null, x.detail]
     .filter(Boolean)
     .join(' · ');
+
+export type SectionGroup = { name: string; items: MissingItem[] };
+
+/** books grouped by their first vault section: inbox first, then the vault's home.md order, unknown sections A→Z; high priority first, then title */
+export function groupBySection(items: MissingItem[], sections: { name: string; order?: number | null }[] = []): SectionGroup[] {
+  const order = new Map(sections.map((s, i) => [s.name, s.order ?? 1000 + i]));
+  const groups = new Map<string, MissingItem[]>();
+  for (const x of items) {
+    const name = x.sections?.[0] || 'no section';
+    groups.set(name, [...(groups.get(name) ?? []), x]);
+  }
+  const rank = (n: string) => (n === 'inbox' ? -1 : (order.get(n) ?? Infinity));
+  const byTitle = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
+  return [...groups]
+    .map(([name, xs]) => ({ name, items: xs.sort((a, b) => Number(b.priority === 'high') - Number(a.priority === 'high') || byTitle(a.title, b.title)) }))
+    .sort((a, b) => rank(a.name) - rank(b.name) || byTitle(a.name, b.name));
+}

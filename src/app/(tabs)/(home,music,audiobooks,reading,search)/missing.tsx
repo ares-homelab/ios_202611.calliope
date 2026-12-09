@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
 import type { MissingKind } from '../../../api';
-import { MissingBody } from '../../../components/missing';
+import { MISSING_BOOKS_KEY, MissingBody } from '../../../components/missing';
 import { BackBar, Screen, useUi } from '../../../components/ui';
 import { useMissingCounts } from '../../../data';
 import { countLine, MISSING_KINDS } from '../../../missing';
@@ -18,7 +18,7 @@ export default function Missing() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <BackBar label="" />
-      <Screen top={false} gap={12} refreshing={counts.loading && !!counts.data} onRefresh={() => refreshKeys('missing')}>
+      <Screen top={false} gap={12} refreshing={counts.loading && !!counts.data} onRefresh={() => refreshKeys('missing', MISSING_BOOKS_KEY)}>
         <Text accessibilityRole="header" style={u.h1}>missing</Text>
         <Text style={u.soft}>{counts.data ? countLine(counts.data.counts, kinds) || 'nothing missing.' : 'what isn’t on ares yet.'}</Text>
         {kinds.includes('books') ? (
