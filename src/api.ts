@@ -305,8 +305,8 @@ export type FindStatus = 'new' | 'wanted' | 'downloading' | 'partial' | 'done' |
 export type Found = { kind: FindKind; id: string; title: string; creator?: string | null; type?: string | null; source?: string | null; year?: number | null; overview?: string | null; detail?: string | null; poster?: string | null; in_library: boolean; status: FindStatus };
 export type FoundResults = { results: Found[]; errors?: Partial<Record<FindKind, string>>; pending?: FindKind[]; needs?: Partial<Record<FindKind, string>> };
 export type FoundRequest = Pick<Found, 'kind' | 'id' | 'title' | 'creator' | 'type' | 'year' | 'poster' | 'status'> & { added: string; progress?: number | null; detail?: string | null; releases?: PickedRelease[]; pick?: PickInfo | null };
-/** a book's automatic pick: full last error, tries so far, the next automatic try (none once it gave up, or `rule`: the language rule refused it) */
-export type PickInfo = { state: 'searching' | 'sent' | 'failed' | 'gave up' | 'done' | string; error?: string | null; tries: number; next?: string | null; rule?: boolean; note?: string | null };
+/** a book's automatic pick: full last error, tries so far, the next automatic try (none once it gave up, or `rule`: the language rule refused it; `edition`: no edition was good enough, choosing one by hand helps) */
+export type PickInfo = { state: 'searching' | 'sent' | 'failed' | 'gave up' | 'done' | string; error?: string | null; tries: number; next?: string | null; rule?: boolean; edition?: boolean; note?: string | null };
 /** a release sent to the import queue */
 export type PickedRelease = { id: string; title?: string | null; status: string; error?: string | null };
 export type ReleaseKind = 'tv' | 'movies' | 'music';
