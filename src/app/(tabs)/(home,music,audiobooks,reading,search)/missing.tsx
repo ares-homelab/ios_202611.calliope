@@ -21,11 +21,16 @@ export default function Missing() {
       <Screen top={false} gap={12} refreshing={counts.loading && !!counts.data} onRefresh={() => refreshKeys('missing', MISSING_BOOKS_KEY)}>
         <Text accessibilityRole="header" style={u.h1}>missing</Text>
         <Text style={u.soft}>{counts.data ? countLine(counts.data.counts, kinds) || 'nothing missing.' : 'what isn’t on ares yet.'}</Text>
-        {kinds.includes('books') ? (
-          <Text accessibilityRole="button" onPress={() => router.push('/import')} style={u.link}>
-            paste a list of books
+        <View style={[u.row, { gap: 18, flexWrap: 'wrap' }]}>
+          <Text accessibilityRole="button" accessibilityHint="what was added from search and how it's going" onPress={() => router.push('/requests')} style={u.link}>
+            status
           </Text>
-        ) : null}
+          {kinds.includes('books') ? (
+            <Text accessibilityRole="button" onPress={() => router.push('/import')} style={u.link}>
+              paste a list of books
+            </Text>
+          ) : null}
+        </View>
         <MissingBody kinds={kinds} />
       </Screen>
     </View>

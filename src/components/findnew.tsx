@@ -2,14 +2,12 @@ import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Text, View } from 'react-native';
 import { api, ApiError, type FindKind, type Found, type FoundResults, type VaultNote } from '../api';
-import { useFindRequests } from '../data';
-import { dayMonth } from '../format';
-import { addNote, canPick, editionsQuery, existingAsk, existingNote, FIND_KINDS, foundLine, isWork, mergeFound, pickedLine, prefetchEditions, requestLine, requestSource, sourceLine } from '../found';
+import { addNote, canPick, editionsQuery, existingAsk, existingNote, FIND_KINDS, foundLine, isWork, mergeFound, prefetchEditions, sourceLine } from '../found';
 import { refreshKeys } from '../store';
 import { F, fs, useTheme } from '../theme';
 import { Icon, type IconName } from './icon';
 import { PickRelease } from './releases';
-import { Bar, Button, Chips, Empty, ErrorBox, SectionHead, StatusPill, useUi } from './ui';
+import { Button, Chips, Empty, ErrorBox, SectionHead, StatusPill, useUi } from './ui';
 import { Marquee } from './marquee';
 import { SectionSheet } from './missing';
 
@@ -61,40 +59,6 @@ function FoundRow({ f, busy, onAdd, onPick, onFindThis }: { f: Found; busy: bool
         {onFindThis ? <Button label="find this" kind="outline" icon="find" onPress={onFindThis} style={{ alignSelf: 'flex-start', marginTop: 6 }} /> : null}
       </View>
       {f.in_library ? <StatusPill status={f.status === 'wanted' ? 'added' : 'in library'} /> : <Button label="add" kind="outline" busy={busy} onPress={onAdd} />}
-    </View>
-  );
-}
-
-function Requests() {
-  const u = useUi();
-  const res = useFindRequests();
-  return (
-    <View>
-      <SectionHead title="requests" />
-      {res.error ? <ErrorBox error={res.error} stale={!!res.data} onRetry={res.refresh} /> : null}
-      {res.data?.map((r) => (
-        <View key={key(r)} style={[u.row, u.line, { gap: 14, paddingVertical: 10 }]}>
-          <Poster kind={r.kind} uri={r.poster} />
-          <View style={{ flex: 1, gap: 3 }}>
-            <Title>{r.title}</Title>
-            <Text numberOfLines={1} style={u.muted}>
-              {[requestLine(r), requestSource(r), dayMonth(r.added)].join(' · ')}
-            </Text>
-            {r.status === 'downloading' && r.progress != null ? <Bar value={r.progress} /> : null}
-            {r.detail && r.detail !== requestLine(r) ? (
-              <Text numberOfLines={2} style={u.soft}>
-                {r.detail}
-              </Text>
-            ) : null}
-            {r.releases?.slice(0, 3).map((p) => (
-              <Text key={p.id} numberOfLines={2} style={u.soft}>
-                {[pickedLine(p), p.title].filter(Boolean).join(' · ')}
-              </Text>
-            ))}
-          </View>
-        </View>
-      ))}
-      {res.data && !res.data.length ? <Empty>nothing added yet. what you add here shows up with its status.</Empty> : null}
     </View>
   );
 }
@@ -160,7 +124,7 @@ export function useFind() {
   return { ...state, run, added, back: () => run(typed.current) };
 }
 
-/** tv, movies, music, books, comics and manga that aren't on ares yet: results of the last search, or what was added from here */
+/** tv, movies, music, books, comics and manga that aren't on ares yet: results of the last search (what was added lives in missing → status) */
 export function FindNew({ find, start = 'all' }: { find: ReturnType<typeof useFind>; start?: 'all' | FindKind }) {
   const u = useUi();
   const { c } = useTheme();
@@ -169,11 +133,12 @@ export function FindNew({ find, start = 'all' }: { find: ReturnType<typeof useFi
   const [picking, setPicking] = useState<{ q: string; f: Found } | null>(null);
   const [vaulting, setVaulting] = useState<{ f: Found; again: boolean } | null>(null);
   const author = (f: Found) => f.creator?.split(', ')[0];
-  const reuseNote = async (n: VaultNote) => {
+  const workId = (f: Found) => (isWork(f) ? f.id : undefined);
+  const reuseNote = async (n: VaultNote, f: Found) => {
     try {
-      const r = await api.vaultUse(n.note);
-      refreshKeys('missing');
-      Alert.alert('using the note', r.requeued ? `${n.title}: the finder looks for it again on its next run.` : `${n.title} is already in calibre.`);
+      const r = await api.vaultUse(n.note, workId(f));
+      refreshKeys('missing', 'search/requests');
+      Alert.alert('using the note', r.picked ? `${n.title}: ares looks for an edition now (missing → status).` : r.requeued ? `${n.title}: the finder looks for it again on its next run.` : `${n.title} is already in calibre.`);
     } catch (e) {
       Alert.alert('not done', (e as Error).message);
     }
@@ -182,7 +147,7 @@ export function FindNew({ find, start = 'all' }: { find: ReturnType<typeof useFi
   const askExisting = (f: Found, n: VaultNote, section?: string, lang?: 'en' | 'pt') => {
     const [title, message] = existingAsk(n);
     Alert.alert(title, message, [
-      { text: 'use it', onPress: () => reuseNote(n) },
+      { text: 'use it', onPress: () => reuseNote(n, f) },
       { text: 'create a new one', onPress: () => (section ? findThis(f, section, lang, true) : setVaulting({ f, again: true })) },
       { text: 'cancel', style: 'cancel' },
     ]);
@@ -197,9 +162,9 @@ export function FindNew({ find, start = 'all' }: { find: ReturnType<typeof useFi
   };
   const findThis = async (f: Found, section: string, lang?: 'en' | 'pt', again = false) => {
     try {
-      const r = await api.vaultBook({ title: f.title, author: author(f), section, lang }, again);
-      refreshKeys('missing');
-      Alert.alert('sent to the vault', `${r.book.title} goes to ${r.book.section}; the finder looks for it on its next run.`);
+      const r = await api.vaultBook({ title: f.title, author: author(f), section, lang, id: workId(f) }, again);
+      refreshKeys('missing', 'search/requests');
+      Alert.alert('sent to the vault', `${r.book.title} goes to ${r.book.section}; ${r.picked ? 'ares looks for an edition now (missing → status).' : 'the finder looks for it on its next run.'}`);
     } catch (e) {
       const m = (e as Error).message;
       const n = e instanceof ApiError && e.status === 409 ? existingNote(e.detail) : null;
@@ -232,7 +197,7 @@ export function FindNew({ find, start = 'all' }: { find: ReturnType<typeof useFi
       { text: 'cancel', style: 'cancel' as const },
     ]);
 
-  if (!find.q) return <Requests />;
+  if (!find.q) return <Empty>type a title and search: tv, movies, music, books, comics and manga that aren’t on ares yet. what you add shows up in missing → status.</Empty>;
   if (picking && picking.q === find.q) return <PickRelease key={key(picking.f)} f={picking.f} onBack={() => setPicking(null)} onGrabbed={find.added} />;
   const kinds = FIND_KINDS.filter((k) => (find.editions ? k === 'books' : kind === 'all' || k === kind));
   const all = find.results?.results ?? [];

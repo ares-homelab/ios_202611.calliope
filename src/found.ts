@@ -1,4 +1,4 @@
-import type { FindKind, FindStatus, Found, FoundRequest, FoundResults, Part, PickedRelease, Release, VaultNote } from './api';
+import type { FindKind, FindStatus, Found, FoundRequest, FoundResults, Part, PickedRelease, PickInfo, Release, VaultNote } from './api';
 
 export const FIND_KINDS: FindKind[] = ['tv', 'movies', 'music', 'books', 'comics', 'manga'];
 
@@ -102,3 +102,25 @@ export const existingAsk = (n: Pick<VaultNote, 'title' | 'author' | 'sections' |
   const state = n.pending ? 'not written to the vault yet' : n.in_calibre ? 'already in calibre' : 'not in calibre yet';
   return [`this book already has a note in ${where}`, `${n.title}${n.author ? ` by ${n.author}` : ''}, ${state}. use it?`];
 };
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const when = (t: string) => {
+  const d = new Date(t);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} at ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+
+export const triesLine = (n: number) => (n === 1 ? '1 try' : `${n} tries`);
+
+/** a book pick in words, for the request's detail: what happens next */
+export const pickNext = (p: Pick<PickInfo, 'state' | 'tries' | 'next' | 'rule'>) => {
+  if (p.state === 'searching') return 'looking for an edition now';
+  if (p.state === 'sent') return 'an edition was sent';
+  if (p.state === 'done') return 'in the library';
+  if (p.rule) return 'waits for you to choose an edition';
+  if (p.state === 'gave up') return `gave up after ${triesLine(p.tries)}`;
+  return p.next ? `tries again ${when(p.next)}` : 'not tried again by itself';
+};
+
+/** a failed pick can be tried again; a language-rule refusal needs an edition chosen by hand */
+export const pickAction = (p?: Pick<PickInfo, 'state' | 'rule'> | null): 'retry' | 'edition' | null =>
+  !p || (p.state !== 'failed' && p.state !== 'gave up') ? null : p.rule ? 'edition' : 'retry';
