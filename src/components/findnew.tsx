@@ -4,7 +4,7 @@ import { ActivityIndicator, Alert, Text, View } from 'react-native';
 import { api, ApiError, type FindKind, type Found, type FoundResults } from '../api';
 import { useFindRequests } from '../data';
 import { dayMonth } from '../format';
-import { addNote, canPick, FIND_KINDS, foundLine, isWork, mergeFound, pickedLine, requestLine, requestSource, sourceLine } from '../found';
+import { addNote, canPick, editionsQuery, FIND_KINDS, foundLine, isWork, mergeFound, pickedLine, prefetchEditions, requestLine, requestSource, sourceLine } from '../found';
 import { refreshKeys } from '../store';
 import { F, fs, useTheme } from '../theme';
 import { Icon, type IconName } from './icon';
@@ -146,6 +146,15 @@ export function useFind() {
     }, 3000);
     return () => clearTimeout(timer);
   }, [q, results, asking, editions]);
+  // shelfmark's editions search takes minutes: start it for the top book while Mars looks, the tap reuses it (same query, same api key)
+  const prefetched = useRef('');
+  useEffect(() => {
+    if (editions || !results || q !== typed.current || prefetched.current === q) return;
+    const wanted = prefetchEditions(results);
+    if (!wanted) return;
+    prefetched.current = q;
+    api.find(wanted, 'books', true).catch(() => {});
+  }, [q, results, editions]);
   const added = (f: Found) =>
     setState((s) => (s.results ? { ...s, results: { ...s.results, results: s.results.results.map((x) => (key(x) === key(f) ? { ...x, in_library: true, status: f.status } : x)) } } : s));
   return { ...state, run, added, back: () => run(typed.current) };
@@ -190,7 +199,7 @@ export function FindNew({ find, start = 'all' }: { find: ReturnType<typeof useFi
   const confirm = (f: Found) =>
     Alert.alert(`add ${f.title}?`, addNote(f), [
       { text: 'add', onPress: () => add(f) },
-      ...(isWork(f) ? [{ text: 'choose an edition', onPress: () => find.run([f.title, f.creator?.split(', ')[0]].filter(Boolean).join(' '), true) }] : []),
+      ...(isWork(f) ? [{ text: 'choose an edition', onPress: () => find.run(editionsQuery(f), true) }] : []),
       { text: 'cancel', style: 'cancel' as const },
     ]);
 

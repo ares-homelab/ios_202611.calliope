@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addNote, bytes, canPick, foundLine, isWork, langBadge, mergeFound, partOf, pickedLine, releaseLine, releaseSource, requestLine, requestSource, sourceLine } from '../src/found.ts';
+import { addNote, bytes, canPick, editionsQuery, foundLine, isWork, prefetchEditions, langBadge, mergeFound, partOf, pickedLine, releaseLine, releaseSource, requestLine, requestSource, sourceLine } from '../src/found.ts';
 
 test('foundLine leaves out what is missing and says what music is', () => {
   assert.equal(foundLine({ kind: 'tv', year: 2017, creator: 'Netflix' }), 'Netflix · 2017');
@@ -88,4 +88,14 @@ test('a picked release shows how the import queue is doing', () => {
   assert.equal(pickedLine({ status: 'queued' }), 'release queued');
   assert.equal(pickedLine({ status: 'add_failed', error: 'add_failed' }), 'release failed: add failed');
   assert.equal(pickedLine({ status: 'failed' }), 'release failed: failed');
+});
+
+test('the editions prefetch asks exactly what choose an edition asks, only for the top book when it is a work', () => {
+  const work = { kind: 'books', type: 'openlibrary', id: 'openlibrary:1', title: 'Frankenstein ', creator: 'Mary Shelley, Percy Shelley' };
+  assert.equal(editionsQuery(work), 'Frankenstein  Mary Shelley');
+  assert.equal(prefetchEditions({ results: [{ kind: 'tv', id: '1', title: 'x' }, work, { ...work, title: 'Other' }] }), editionsQuery(work));
+  assert.equal(editionsQuery({ title: 'Untitled', creator: null }), 'Untitled');
+  assert.equal(prefetchEditions({ results: [{ ...work, in_library: true }] }), null);
+  assert.equal(prefetchEditions({ results: [{ kind: 'books', type: 'shelfmark', id: 'a/1', title: 'Frankenstein' }, work] }), null);
+  assert.equal(prefetchEditions({ results: [{ kind: 'music', id: '1', title: 'x' }] }), null);
 });
