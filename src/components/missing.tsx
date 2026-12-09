@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, Text, View } from 'react-native';
 import { api, type MissingItem, type MissingKind } from '../api';
-import { useVaultSections } from '../data';
-import { actionLabel, isRisky, itemLine } from '../missing';
+import { useSections, useVaultSections } from '../data';
+import { actionLabel, groupBySection, isRisky, itemLine } from '../missing';
 import { refreshKeys, useResource } from '../store';
 import { F, fs, useTheme } from '../theme';
 import { Icon, type IconName } from './icon';
@@ -69,11 +69,42 @@ function Row({ kind, x, depth, onMenu }: { kind: MissingKind; x: MissingItem; de
   );
 }
 
+/** missing books by vault section, folded until tapped */
+function SectionGroups({ items, onMenu }: { items: MissingItem[]; onMenu: (x: MissingItem) => void }) {
+  const u = useUi();
+  const { c } = useTheme();
+  const sections = useSections();
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  return groupBySection(items, sections.data ?? []).map((g) => {
+    const on = !!open[g.name];
+    return (
+      <View key={g.name}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${g.name}, ${g.items.length} books`}
+          accessibilityState={{ expanded: on }}
+          onPress={() => setOpen({ ...open, [g.name]: !on })}
+          style={[u.row, u.line, { gap: 10, paddingVertical: 12 }]}
+        >
+          <Icon name={on ? 'down' : 'next'} size={16} color={c.muted} />
+          <Text style={[u.h2, { flex: 1 }]}>
+            {g.name} · {g.items.length}
+          </Text>
+        </Pressable>
+        {on ? g.items.map((x) => <Row key={x.id} kind="books" x={x} depth={0} onMenu={onMenu} />) : null}
+      </View>
+    );
+  });
+}
+
+export const MISSING_BOOKS_KEY = 'missing/books/all';
+
 function KindList({ kind }: { kind: MissingKind }) {
   const u = useUi();
   const { c } = useTheme();
-  const [size, setSize] = useState(50);
-  const key = `missing/${kind}/${size}`;
+  const all = kind === 'books';
+  const [size, setSize] = useState(all ? 1000 : 50);
+  const key = all ? MISSING_BOOKS_KEY : `missing/${kind}/${size}`;
   const res = useResource(key, () => api.missing(kind, 1, size));
   const [menu, setMenu] = useState<Menu>(null);
   const [picking, setPicking] = useState<MissingItem | null>(null);
@@ -132,7 +163,7 @@ function KindList({ kind }: { kind: MissingKind }) {
         </Text>
       ))}
       {busy || (res.loading && !d) ? <ActivityIndicator accessibilityLabel="loading" color={c.muted} style={{ paddingVertical: 16 }} /> : null}
-      {d?.items.map((x) => <Row key={x.id} kind={kind} x={x} depth={0} onMenu={open} />)}
+      {d && all ? <SectionGroups items={d.items} onMenu={open} /> : d?.items.map((x) => <Row key={x.id} kind={kind} x={x} depth={0} onMenu={open} />)}
       {d && !d.items.length ? <Empty>nothing missing here.</Empty> : null}
       {d && d.total > d.items.length ? <Button label={`show more (${d.total - d.items.length} left)`} kind="outline" onPress={() => setSize(size + 50)} style={{ marginTop: 12 }} /> : null}
       <Sheet open={!!menu} onClose={() => setMenu(null)} head={menu ? <Text style={u.h2}>{menu.title}</Text> : null} items={menu?.items ?? []} />

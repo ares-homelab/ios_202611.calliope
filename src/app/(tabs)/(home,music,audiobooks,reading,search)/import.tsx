@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Text, TextInput, View } from 'react-native';
 import { api, type ImportResult } from '../../../api';
-import { SectionSheet } from '../../../components/missing';
+import { MISSING_BOOKS_KEY, SectionSheet } from '../../../components/missing';
 import { BackBar, Button, ErrorBox, Screen, SectionHead, useUi } from '../../../components/ui';
 import { refreshKeys } from '../../../store';
 import { F, fs, useTheme } from '../../../theme';
@@ -26,7 +26,7 @@ export default function Import() {
       const r = await api.vaultImport(text, dry, section);
       setRes(r);
       if (!dry) {
-        refreshKeys('missing', 'missing/books/50');
+        refreshKeys('missing', MISSING_BOOKS_KEY);
         Alert.alert(`${r.books.length} books sent to the vault`, r.needs_check.length ? `${r.needs_check.length} lines need a look: they're in the vault note "import review" too.` : 'nothing needs a look.');
       }
     } catch (e) {
