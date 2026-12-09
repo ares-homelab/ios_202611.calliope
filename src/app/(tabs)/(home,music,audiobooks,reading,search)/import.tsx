@@ -6,7 +6,7 @@ import { BackBar, Button, ErrorBox, Screen, SectionHead, useUi } from '../../../
 import { refreshKeys } from '../../../store';
 import { F, fs, useTheme } from '../../../theme';
 
-const HELP = 'one book per line. a line on its own above others is a group ("to download"), "!!!" at the end means priority, an author’s name brings all their books, a series name followed by numbered lines ("1.5 assassin") keeps the order.';
+const HELP = 'one book per line; english and brazilian books come in their original language, others are asked. a line on its own above others is a group ("to download"), "!!!" at the end means priority, an author’s name brings all their books, a series name followed by numbered lines ("1.5 assassin") keeps the order.';
 
 /** paste a reading list: preview first, then the books become vault notes the finder looks for */
 export default function Import() {
@@ -79,7 +79,7 @@ export default function Import() {
               <View key={b.note} style={[u.line, { paddingVertical: 8 }]}>
                 <Text style={{ fontFamily: F.sansBold, fontSize: fs(15), color: c.text }}>{b.title}</Text>
                 <Text style={u.muted}>
-                  {[b.author, b.series ? `${b.series}${b.series_index != null ? ` ${b.series_index}` : ''}` : null, b.lang === 'pt' ? 'portuguese' : null, b.tags.join(', ') || null, b.priority ? 'priority' : null].filter(Boolean).join(' · ')}
+                  {[b.author, b.series ? `${b.series}${b.series_index != null ? ` ${b.series_index}` : ''}` : null, b.lang === 'pt' ? 'portuguese edition' : 'english edition', b.original && b.original !== (b.lang === 'pt' ? 'portuguese' : 'english') ? `written in ${b.original}` : null, b.tags.join(', ') || null, b.priority ? 'priority' : null].filter(Boolean).join(' · ')}
                 </Text>
               </View>
             ))}

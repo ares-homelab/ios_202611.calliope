@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Text, View } from 'react-native';
-import { api, type FindKind, type Found, type FoundResults } from '../api';
+import { api, ApiError, type FindKind, type Found, type FoundResults } from '../api';
 import { useFindRequests } from '../data';
 import { dayMonth } from '../format';
 import { addNote, canPick, FIND_KINDS, foundLine, isWork, mergeFound, pickedLine, requestLine, requestSource, sourceLine } from '../found';
@@ -158,13 +158,20 @@ export function FindNew({ find }: { find: ReturnType<typeof useFind> }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [picking, setPicking] = useState<{ q: string; f: Found } | null>(null);
   const [vaulting, setVaulting] = useState<Found | null>(null);
-  const findThis = async (f: Found, section: string) => {
+  const findThis = async (f: Found, section: string, lang?: 'en' | 'pt') => {
     try {
-      const r = await api.vaultBook({ title: f.title, author: f.creator?.split(', ')[0], section });
+      const r = await api.vaultBook({ title: f.title, author: f.creator?.split(', ')[0], section, lang });
       refreshKeys('missing');
       Alert.alert('sent to the vault', `${r.book.title} goes to ${r.book.section}; the finder looks for it on its next run.`);
     } catch (e) {
-      Alert.alert('not sent', (e as Error).message);
+      const m = (e as Error).message;
+      if (e instanceof ApiError && e.status === 422 && m.includes('which edition'))
+        Alert.alert('which edition?', m.replace(/^422 /, '').replace(/: which edition.*$/, ''), [
+          { text: 'english', onPress: () => findThis(f, section, 'en') },
+          { text: 'portuguese', onPress: () => findThis(f, section, 'pt') },
+          { text: 'cancel', style: 'cancel' },
+        ]);
+      else Alert.alert('not sent', m);
     }
   };
 

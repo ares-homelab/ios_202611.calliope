@@ -291,7 +291,7 @@ export type MissingItem = {
 export type MissingPage = { kind: MissingKind; total: number; page: number; size: number; items: MissingItem[]; errors?: Record<string, string> };
 export type MissingCounts = { kind: 'all'; counts: Partial<Record<MissingKind, number | null>>; errors?: Record<string, string> };
 export type VaultSection = { name: string; title: string };
-export type ImportBook = { title: string; author: string; lang: string; section: string; note: string; tags: string[]; priority?: string | null; series?: string | null; series_index?: number | null };
+export type ImportBook = { title: string; author: string; lang: string; original?: string | null; section: string; note: string; tags: string[]; priority?: string | null; series?: string | null; series_index?: number | null };
 export type ImportResult = { dry: boolean; section: string; books: ImportBook[]; skipped: { line: string; title: string; reason: string }[]; needs_check: { line: string; reason: string; note?: string }[]; write: string | null };
 export type VaultHit = { kind: 'vault'; id: string; title: string; creator?: string | null; type?: string | null; detail?: string | null; in_library: boolean };
 /** a playlist ares imported from apple music (GET /applemusic/playlists) */
@@ -456,7 +456,7 @@ export const api = {
   vaultSections: () => request<VaultSection[]>('/vault/sections'),
   vaultImport: (text: string, dry: boolean, section?: string | null) =>
     request<ImportResult>(`/vault/import${q({ dry })}`, { method: 'POST', body: JSON.stringify({ text, section }) }, undefined, 300000),
-  vaultBook: (b: { title: string; author?: string | null; section?: string | null }) =>
+  vaultBook: (b: { title: string; author?: string | null; section?: string | null; lang?: 'en' | 'pt' }) =>
     request<{ book: ImportBook; write: string | null }>('/vault/books', { method: 'POST', body: JSON.stringify(b) }, undefined, 60000),
   vaultSearch: (text: string) => request<{ results: VaultHit[] }>(`/search${q({ q: text, kind: 'vault' })}`),
   note: (n: { book_id: number; track: number; seconds: number; text: string; quote: string; voice?: boolean }) => request<{ id: string }>('/notes', { method: 'POST', body: JSON.stringify(n) }),
