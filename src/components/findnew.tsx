@@ -107,14 +107,15 @@ export function useFind() {
   const latest = useRef(0);
   const typed = useRef('');
   /** `editions` lists what can be downloaded of one book, to choose by hand */
-  const run = (text: string, editions = false) => {
+  /** `only` searches one kind (the missing screen's book search) */
+  const run = (text: string, editions = false, only?: FindKind) => {
     const q = text.trim();
     const n = ++latest.current;
     if (!editions) typed.current = q;
     if (!q) return setState({ q: '', loading: false });
     setState({ q, loading: true, editions });
     api
-      .find(q, editions ? 'books' : undefined, editions)
+      .find(q, editions ? 'books' : only, editions)
       .then((results) => latest.current === n && setState({ q, loading: false, editions, results }))
       .catch((e: Error) => latest.current === n && setState({ q, loading: false, editions, error: e.message }));
   };
@@ -151,10 +152,10 @@ export function useFind() {
 }
 
 /** tv, movies, music, books, comics and manga that aren't on ares yet: results of the last search, or what was added from here */
-export function FindNew({ find }: { find: ReturnType<typeof useFind> }) {
+export function FindNew({ find, start = 'all' }: { find: ReturnType<typeof useFind>; start?: 'all' | FindKind }) {
   const u = useUi();
   const { c } = useTheme();
-  const [kind, setKind] = useState<'all' | FindKind>('all');
+  const [kind, setKind] = useState<'all' | FindKind>(start);
   const [busy, setBusy] = useState<string | null>(null);
   const [picking, setPicking] = useState<{ q: string; f: Found } | null>(null);
   const [vaulting, setVaulting] = useState<Found | null>(null);

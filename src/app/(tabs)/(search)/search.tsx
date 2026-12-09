@@ -1,7 +1,7 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
-import { api, type Highlights, type VaultHit } from '../../../api';
+import { api, type FindKind, type Highlights, type VaultHit } from '../../../api';
 import { Art } from '../../../components/art';
 import { openAudiobook, openBook, openPath, openSection } from '../../../components/bits';
 import { FindNew, useFind } from '../../../components/findnew';
@@ -193,6 +193,17 @@ export default function Search() {
   const [refreshing, setRefreshing] = useState(false);
   const find = useFind();
   const finding = mode === 'new';
+  const asked = useLocalSearchParams<{ q?: string; kind?: FindKind; at?: string }>();
+  const [seen, setSeen] = useState<string | undefined>();
+  if (asked.q && asked.at !== seen) {
+    setSeen(asked.at);
+    setQ(asked.q);
+    setMode('new');
+  }
+  useEffect(() => {
+    if (asked.q) find.run(asked.q, false, asked.kind);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked.at]);
 
   return (
     <Screen
@@ -237,7 +248,7 @@ export default function Search() {
           { value: 'new', label: 'find new' },
         ]}
       />
-      {finding ? <FindNew find={find} /> : <LibraryResults q={q} />}
+      {finding ? <FindNew key={asked.at} find={find} start={asked.kind ?? 'all'} /> : <LibraryResults q={q} />}
     </Screen>
   );
 }
