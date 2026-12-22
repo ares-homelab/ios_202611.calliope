@@ -1,5 +1,6 @@
 import { getConfig, type Nd } from './config';
 import { OfflineError } from './api';
+import { adLyrics } from './adlyrics';
 
 export type Song = {
   id: string;
@@ -17,6 +18,7 @@ export type Song = {
   suffix?: string;
   bitRate?: number;
   size?: number;
+  explicitStatus?: string;
 };
 export type Album = {
   id: string;
@@ -92,7 +94,7 @@ export const nd = {
     try {
       const r = await call<{ lyricsList?: { structuredLyrics?: { synced: boolean; line: { start?: number; value: string }[] }[] } }>('getLyricsBySongId', { id });
       const l = r.lyricsList?.structuredLyrics?.find((x) => x.synced) ?? r.lyricsList?.structuredLyrics?.[0];
-      return l?.line?.length ? { synced: l.synced, lines: l.line } : null;
+      return l?.line?.length && !adLyrics(l.line) ? { synced: l.synced, lines: l.line } : null;
     } catch {
       return null;
     }
