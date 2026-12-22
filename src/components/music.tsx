@@ -44,6 +44,11 @@ export function SongRow({ s, n, art, sub, onPress }: { s: Song; n?: number; art?
           <Marquee containerStyle={{ flex: 1 }} style={{ fontFamily: on ? F.heavy : F.sansBold, fontSize: fs(15), color: on ? c.accent : c.text }}>
             {s.title}
           </Marquee>
+          {s.explicitStatus === 'explicit' ? (
+            <View accessibilityLabel="explicit" style={{ borderRadius: 3, backgroundColor: c.muted, paddingHorizontal: 4, paddingVertical: 1 }}>
+              <Text style={{ fontFamily: F.sansBold, fontSize: fs(11), lineHeight: fs(13), color: c.bg }}>E</Text>
+            </View>
+          ) : null}
         </View>
         <Marquee style={u.muted}>
           {sub ?? [art ? s.artist : null, s.duration ? mmss(s.duration) : null].filter(Boolean).join(' · ')}
