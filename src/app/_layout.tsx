@@ -16,10 +16,10 @@ import { AppState } from 'react-native';
 import { flushVoice } from '../voice';
 import { reschedule, startNotifications } from '../notify';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { getConfig } from '../config';
+import { getConfig, keysRead, reread } from '../config';
 import { getPlayer } from '../player';
 import { checkLibrary } from '../play';
-import { flush } from '../store';
+import { flush, refreshAll } from '../store';
 import { useTheme } from '../theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -33,7 +33,18 @@ export default function RootLayout() {
   useEffect(() => {
     if (!loaded) return;
     SplashScreen.hideAsync().catch(() => {});
-    if (!getConfig().token) setTimeout(() => router.push('/settings/connection'), 0);
+    let asked = false;
+    /** the connection screen asks only on an open app, once the keychain has answered and holds no token */
+    const connect = async () => {
+      for (let i = 0; i < 10 && !keysRead(); i++) {
+        if (reread()) await refreshAll();
+        else await new Promise((r) => setTimeout(r, 300));
+      }
+      if (!keysRead() || getConfig().token || asked || AppState.currentState !== 'active') return;
+      asked = true;
+      setTimeout(() => router.push('/settings/connection'), 0);
+    };
+    if (AppState.currentState === 'active') connect();
     let notifySub: { remove: () => void } | undefined;
     startNotifications().then((x) => (notifySub = x)).catch(() => {});
     let pending = false;
@@ -47,11 +58,14 @@ export default function RootLayout() {
     checkLibrary();
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') {
-        flush();
-        flushVoice();
+        connect().then(() => {
+          if (!getConfig().token) return;
+          flush();
+          flushVoice();
+          checkLibrary();
+        });
         reschedule().catch(() => {});
         fetchUpdate();
-        checkLibrary();
       }
       // a reload tears down the audio players, so never while music or a book plays in the background
       if (s === 'background' && pending && !getPlayer().playing) Updates.reloadAsync().catch(() => {});
