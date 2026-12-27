@@ -1,13 +1,13 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { swatch } from '../../../../components/art';
 import { ArtPicker } from '../../../../components/artpicker';
 import { Collection } from '../../../../components/collection';
-import { AlbumTile, SongRow } from '../../../../components/music';
+import { AlbumTile, SimilarTile, SongRow } from '../../../../components/music';
 import { SectionHead, useUi } from '../../../../components/ui';
-import { useArtist, useArtistPage } from '../../../../data';
+import { useArtist, useArtistPage, useSimilarArtists } from '../../../../data';
 import { count } from '../../../../format';
 import { nd, type Album, type Song } from '../../../../navidrome';
 import { playSongs } from '../../../../play';
@@ -23,6 +23,7 @@ export default function ArtistScreen() {
   const u = useUi();
   const res = useArtist(id);
   const page = useArtistPage(id);
+  const similar = useSimilarArtists(id);
   const a = res.data;
   const albums = a?.album ?? [];
   const songs = useResource(`nd/artistsongs/${id}/${albums.length}`, async () => (await Promise.all(albums.map((x) => nd.album(x.id)))).flatMap((x) => x.song ?? []));
@@ -61,6 +62,7 @@ export default function ArtistScreen() {
         refresh={() => {
           res.refresh();
           page.refresh();
+          similar.refresh();
         }}
       >
         {top.length ? (
@@ -83,6 +85,16 @@ export default function ArtistScreen() {
             </View>
           ) : null,
         )}
+        {similar.data?.artists.length ? (
+          <View style={{ gap: 10 }}>
+            <SectionHead title="similar artists" />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -S.page }} contentContainerStyle={{ paddingHorizontal: S.page, gap: 12 }}>
+              {similar.data.artists.map((x) => (
+                <SimilarTile key={x.id ?? x.name} a={x} />
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
       </Collection>
       <ArtPicker kind="artist" id={id} title={a?.name ?? ''} open={picking} onClose={() => setPicking(false)} onDone={() => [0, 3000].forEach((ms) => setTimeout(page.refresh, ms))} />
     </>

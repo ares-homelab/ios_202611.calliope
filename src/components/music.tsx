@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { download, groupState, removeGroup, useDownloads } from '../downloads';
+import type { SimilarArtist } from '../api';
 import { nd, type Album, type Song } from '../navidrome';
 import { addLast, addNext, current, songTrack, usePlayerWith } from '../player';
 import { F, fs, useTheme } from '../theme';
@@ -75,6 +76,26 @@ export function AlbumTile({ a, size = 160 }: { a: Album; size?: number }) {
           {a.artist}
         </Marquee>
       </View>
+    </Pressable>
+  );
+}
+
+/** an artist on ares opens their page; one that isn't opens find new */
+export function SimilarTile({ a, size = 96 }: { a: SimilarArtist; size?: number }) {
+  const { c } = useTheme();
+  const find = () => router.navigate({ pathname: '/search', params: { q: a.name, kind: 'music', at: String(Date.now()) } });
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={a.id ? a.name : `find ${a.name}`} onPress={() => (a.id ? openArtist(a.id) : find())} style={({ pressed }) => ({ width: size, gap: 6, alignItems: 'center', opacity: pressed ? 0.7 : 1 })}>
+      {a.id ? (
+        <Art id={a.cover ?? undefined} seed={a.id} size={size} radius={size / 2} />
+      ) : (
+        <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.panel, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="search" size={22} color={c.muted} />
+        </View>
+      )}
+      <Text numberOfLines={2} style={{ fontFamily: F.sansBold, fontSize: fs(12), color: a.id ? c.text : c.muted, textAlign: 'center' }}>
+        {a.name}
+      </Text>
     </Pressable>
   );
 }

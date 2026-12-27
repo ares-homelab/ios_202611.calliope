@@ -44,3 +44,4 @@ export const usePlaylist = (id: string) => useResource(`nd/playlist/${id}`, () =
 export const useStarred = () => useResource('nd/starred', nd.starred);
 export const useSongs = () => useResource('nd/songs', () => nd.songs(2000));
 export const useArtistPage = (id: string) => useResource(`artistpage/${id}`, () => api.artistPage(id));
+export const useSimilarArtists = (id: string) => useResource(`similar/${id}`, () => api.similarArtists(id));
