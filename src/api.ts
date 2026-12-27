@@ -315,6 +315,7 @@ export type Releases = { title?: string | null; results: Release[]; pending?: bo
 export type Part = { season?: number; episode?: number };
 export type ArtCandidate = { source: string; url?: string | null; thumb?: string | null; label?: string | null; nd_cover?: string | null };
 export type ArtistPage = { top: string[]; image?: string | null };
+export type SimilarArtist = { name: string; id?: string | null; cover?: string | null };
 
 export class ApiError extends Error {
   constructor(
@@ -491,6 +492,7 @@ export const api = {
   setAlbumArt: (id: string, url: string | null) => request<{ ok: boolean }>(`/artwork/album/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ url }) }, undefined, 60000),
   setArtistArt: (id: string, url: string) => request<{ ok: boolean; image?: string | null }>(`/artwork/artist/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ url }) }, undefined, 60000),
   artistPage: (id: string) => request<ArtistPage>(`/artwork/artist/${encodeURIComponent(id)}`),
+  similarArtists: (id: string) => request<{ artists: SimilarArtist[] }>(`/artwork/artist/${encodeURIComponent(id)}/similar`, {}, undefined, 40000),
   importedPlaylists: () => request<ImportedPlaylist[]>('/applemusic/playlists'),
   importPlaylist: (name: string, folder: string, songs: unknown[], part?: number, parts?: number) =>
     request<ImportAnswer>(`/applemusic/playlist${q({ name, folder, part, parts })}`, { method: 'POST', body: JSON.stringify({ songs }) }, undefined, 120000),
