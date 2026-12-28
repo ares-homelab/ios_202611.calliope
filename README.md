@@ -51,4 +51,4 @@ npx expo lint
 npx expo export --platform ios   # what checks.yml runs
 ```
 
-App icon: the aegean amphora, drawn in `assets/icon.svg`; `scripts/icons.py` renders `icon.png`, `icon-dark.png`, `icon-tinted.png` and `splash.png` from it (command in its docstring).
+App icon: asteroid 22 kalliope and its moon linus, drawn in `assets/icon.svg`; `scripts/icons.py` renders `icon.png`, `icon-dark.png`, `icon-tinted.png` and `splash.png` from it (command in its docstring).
