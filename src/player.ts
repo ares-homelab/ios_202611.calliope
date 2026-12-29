@@ -270,6 +270,15 @@ function crossfade(index: number, seconds: number) {
 
 const nextIndex = () => nextAt(state.index, state.queue.length, state.repeat);
 
+/** expo-audio throws when ios refuses the audio session (app in the background); the next remote play retries */
+function start() {
+  try {
+    player.play();
+  } catch {
+    set({ playing: false });
+  }
+}
+
 function load(index: number, at: number, play: boolean) {
   const t = state.queue[index];
   if (!t) return;
@@ -285,8 +294,8 @@ function load(index: number, at: number, play: boolean) {
   scrobbled = false;
   player.replace(source(t));
   player.setPlaybackRate(t.kind === 'book' ? state.rate : 1);
-  if (play && !pendingSeek) player.play();
   lockScreen(t);
+  if (play && !pendingSeek) start();
   if (t.kind === 'song' && play) nd.scrobble(t.song!.id, false);
   persist();
 }
@@ -313,7 +322,7 @@ function onStatus(s: AudioStatus) {
   if (s.isLoaded && pendingSeek != null) {
     const at = pendingSeek;
     pendingSeek = null;
-    player.seekTo(at).then(() => playWhenReady && player.play());
+    player.seekTo(at).then(() => playWhenReady && start());
   }
   set({ playing: s.playing, buffering: s.isBuffering, time: pendingSeek ?? s.currentTime, duration: s.duration || t.duration });
   if (t.kind === 'song' && !scrobbled && s.currentTime > Math.min(240, (s.duration || t.duration) / 2)) {
@@ -369,7 +378,7 @@ export function play() {
   const t = current();
   if (!t) return;
   if (loadedKey !== t.key) return load(state.index, state.time, true);
-  player.play();
+  start();
 }
 
 export function pause() {
@@ -544,7 +553,8 @@ listeners.add(() => {
 remote?.setModes(state.shuffle, state.repeat);
 remote?.addListener('onCommand', (e) => {
   const c = remoteCommand(e);
-  if (c?.command === 'next') next();
+  if (c?.command === 'play') play();
+  else if (c?.command === 'next') next();
   else if (c?.command === 'previous') prev();
   else if (c?.command === 'shuffle') setShuffle(c.on);
   else if (c?.command === 'repeat') setRepeat(c.mode);
