@@ -46,6 +46,7 @@ test('the end of the queue stops unless repeat all', () => {
 });
 
 test('remoteCommand keeps the buttons it knows and drops the rest', () => {
+  assert.deepEqual(remoteCommand({ command: 'play' }), { command: 'play' });
   assert.deepEqual(remoteCommand({ command: 'next' }), { command: 'next' });
   assert.deepEqual(remoteCommand({ command: 'previous', extra: 1 }), { command: 'previous' });
   assert.deepEqual(remoteCommand({ command: 'shuffle', on: false }), { command: 'shuffle', on: false });
