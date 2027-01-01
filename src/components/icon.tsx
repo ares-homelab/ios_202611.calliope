@@ -165,6 +165,7 @@ const ICONS = {
   volLow: <Path d="M11 5L6 9H3v6h3l5 4z" />,
   volHigh: <Path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />,
   down: <Path d="M6 9l6 6 6-6" />,
+  trash: <Path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10.5 11v5M13.5 11v5" />,
   close: <Path d="M6 6l12 12M18 6L6 18" />,
   list: <Path d="M4 6h16M4 12h16M4 18h10" />,
   plus: <Path d="M12 5v14M5 12h14" />,

@@ -1,10 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { Alert, Linking, Pressable, Text, View } from 'react-native';
 import { api, authHeaders } from '../../../../api';
 import { voiceOf } from '../../../../components/bits';
 import { Icon } from '../../../../components/icon';
 import { Marquee } from '../../../../components/marquee';
-import { BackBar, Button, Cover, ErrorBox, Screen, useUi } from '../../../../components/ui';
+import { Sheet } from '../../../../components/sheet';
+import { RemoveSheet } from '../../../../components/trash';
+import { BackBar, Button, Cover, ErrorBox, IconButton, Screen, useUi } from '../../../../components/ui';
 import { useAudiobook } from '../../../../data';
 import { download, groupState, removeGroup, useDownloads } from '../../../../downloads';
 import { hm, percent } from '../../../../format';
@@ -20,6 +23,8 @@ export default function AudiobookScreen() {
   const t = usePlayerWith(current);
   const dl = useDownloads();
   const b = res.data;
+  const [more, setMore] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const playingN = t?.kind === 'book' && t.bookId === Number(id) ? t.n : b?.resume?.track;
   const keys = (b?.tracks ?? []).map((x) => `b:${id}:${x.n}`);
   const saved = groupState(dl, id, keys);
@@ -42,7 +47,9 @@ export default function AudiobookScreen() {
   };
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <BackBar label="" />
+      <BackBar label="" right={b ? <IconButton name="more" label="more actions" onPress={() => setMore(true)} /> : undefined} />
+      <Sheet open={more} onClose={() => setMore(false)} items={[{ icon: 'trash', label: 'remove from ares', warn: true, onPress: () => setRemoving(true) }]} />
+      <RemoveSheet target={removing ? { kind: 'audiobook', ref: id, title: b?.title ?? '' } : null} onClose={() => setRemoving(false)} onDone={router.back} />
       <Screen top={false} gap={16} refreshing={res.loading && !!b} onRefresh={res.refresh}>
         {res.error && !b ? <ErrorBox error={res.error} onRetry={res.refresh} /> : null}
         {b ? (

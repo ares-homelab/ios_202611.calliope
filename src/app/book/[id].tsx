@@ -1,12 +1,14 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Marquee } from '../../components/marquee';
 import { useState } from 'react';
-import { ActionSheetIOS, Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import { WORKFLOWS, type Workflow } from '../../api';
 import { openPath, openSection } from '../../components/bits';
 import { FanficPage } from '../../components/fanficpage';
 import { Lookup } from '../../components/lookup';
 import { ReadActions } from '../../components/readactions';
+import { Sheet } from '../../components/sheet';
+import { RemoveSheet } from '../../components/trash';
 import { Icon } from '../../components/icon';
 import { BackBar, Cover, Empty, ErrorBox, Eyebrow, IconButton, RowLink, Screen, Segmented, Tag, Tile, Tiles, useUi } from '../../components/ui';
 import { useAudiobooks, useBook, useBookHighlights, usePins } from '../../data';
@@ -30,6 +32,8 @@ function CalliopePage({ id }: { id: number }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [allHl, setAllHl] = useState(false);
   const [more, setMore] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const b = book.data;
 
   if (!b)
@@ -69,14 +73,19 @@ function CalliopePage({ id }: { id: number }) {
     const books = pinned ? cur.books.filter((x) => x !== id) : [...cur.books, id];
     run('pin', () => perform({ kind: 'pins', pins: { ...cur, books }, label: `${pinned ? 'unpinned' : 'pinned'} ${b.title}` }));
   };
-  const actions = () =>
-    ActionSheetIOS.showActionSheetWithOptions({ options: [pinned ? 'unpin book' : 'pin book', 'cancel'], cancelButtonIndex: 1 }, (i) => {
-      if (i === 0) togglePin();
-    });
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <BackBar label="back" right={<IconButton name="more" label="more actions" onPress={actions} />} />
+      <BackBar label="back" right={<IconButton name="more" label="more actions" onPress={() => setMenu(true)} />} />
+      <Sheet
+        open={menu}
+        onClose={() => setMenu(false)}
+        items={[
+          { icon: 'pin', label: pinned ? 'unpin book' : 'pin book', onPress: togglePin },
+          { icon: 'trash', label: 'remove from ares', warn: true, onPress: () => setRemoving(true) },
+        ]}
+      />
+      <RemoveSheet target={removing ? { kind: 'book', ref: String(id), title: b.title } : null} onClose={() => setRemoving(false)} onDone={router.back} />
       <Screen
         top={false}
         gap={22}

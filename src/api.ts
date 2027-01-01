@@ -328,6 +328,11 @@ export class ApiError extends Error {
   }
 }
 
+export type TrashKind = 'album' | 'artist' | 'audiobook' | 'book' | 'fanfic' | 'comic' | 'manga';
+export type TrashPlan = { kind: string; ref: string; title: string; subtitle?: string | null; size: number; songs?: number | null; audio?: boolean };
+export type Trashed = { id: string; kind: string; title: string; subtitle?: string | null; size: number; by?: string | null; app?: string | null; removed_at: number; expires_at: number; warning?: string | null };
+export type TrashShelf = { titles: { kind: TrashKind; ref: string; title: string; detail: string }[]; errors: string[] };
+
 export class OfflineError extends Error {}
 
 type Listener = () => void;
@@ -463,7 +468,12 @@ export const api = {
   missingCounts: () => request<MissingCounts>('/missing?kind=all', {}, undefined, 60000),
   missing: (kind: MissingKind, page = 1, size = 50) => request<MissingPage>(`/missing${q({ kind, page, size })}`, {}, undefined, 60000),
   missingAction: (kind: MissingKind, id: string, action: string, value?: string | null) =>
-    request<{ ok: boolean; write?: string }>('/missing/action', { method: 'POST', body: JSON.stringify({ kind, id, action, value }) }, undefined, 60000),
+    request<{ ok: boolean; write?: string }>('/missing/action', { method: 'POST', body: JSON.stringify({ kind, id, action, value }) }, undefined, action === 'delete_files' ? 600000 : 60000),
+  trash: () => request<Trashed[]>('/trash', {}, undefined, 20000),
+  trashShelf: () => request<TrashShelf>('/trash/shelf', {}, undefined, 30000),
+  trashPlan: (kind: TrashKind, ref: string) => request<TrashPlan>('/trash/plan', { method: 'POST', body: JSON.stringify({ kind, ref }) }, undefined, 60000),
+  trashRemove: (kind: TrashKind, ref: string) => request<Trashed>('/trash/remove', { method: 'POST', body: JSON.stringify({ kind, ref }) }, undefined, 600000),
+  trashRestore: (id: string) => request<Trashed>(`/trash/${encodeURIComponent(id)}/restore`, { method: 'POST' }, undefined, 600000),
   vaultSections: () => request<VaultSection[]>('/vault/sections'),
   vaultImport: (text: string, dry: boolean, section?: string | null) =>
     request<ImportResult>(`/vault/import${q({ dry })}`, { method: 'POST', body: JSON.stringify({ text, section }) }, undefined, 300000),

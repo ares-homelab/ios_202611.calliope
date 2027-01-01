@@ -70,6 +70,8 @@ export function useResource<T>(key: string, fetcher: () => Promise<T>) {
 export const refreshKeys = (...keys: string[]) =>
   Promise.all(keys.filter((k) => fetchers.has(k)).map((k) => load(k, fetchers.get(k)!)));
 
+export const refreshPrefix = (prefix: string, except?: string) => refreshKeys(...[...fetchers.keys()].filter((k) => k.startsWith(prefix) && !(except && k.endsWith(except))));
+
 export const refreshAll = () => flush().then(() => refreshKeys(...fetchers.keys()));
 
 export function patch<T>(key: string, fn: (data: T) => T) {

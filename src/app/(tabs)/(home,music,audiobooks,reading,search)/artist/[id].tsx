@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { swatch } from '../../../../components/art';
 import { ArtPicker } from '../../../../components/artpicker';
 import { Collection } from '../../../../components/collection';
 import { AlbumTile, SimilarTile, SongRow } from '../../../../components/music';
+import { RemoveSheet } from '../../../../components/trash';
 import { SectionHead, useUi } from '../../../../components/ui';
 import { useArtist, useArtistPage, useSimilarArtists } from '../../../../data';
 import { count } from '../../../../format';
@@ -28,6 +29,7 @@ export default function ArtistScreen() {
   const albums = a?.album ?? [];
   const songs = useResource(`nd/artistsongs/${id}/${albums.length}`, async () => (await Promise.all(albums.map((x) => nd.album(x.id)))).flatMap((x) => x.song ?? []));
   const [picking, setPicking] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const { width } = useWindowDimensions();
   const size = Math.floor((width - S.page * 2 - 14) / 2);
   const all = songs.data ?? [];
@@ -54,7 +56,7 @@ export default function ArtistScreen() {
         ctx={ctx}
         title={a?.name ?? ''}
         banner={banner}
-        menu={[{ icon: 'artist', label: 'choose picture', onPress: () => setPicking(true) }]}
+        menu={[{ icon: 'artist', label: 'choose picture', onPress: () => setPicking(true) }, { icon: 'trash', label: 'remove from ares', warn: true, onPress: () => setRemoving(true) }]}
         songs={all}
         sections={[]}
         loading={res.loading}
@@ -97,6 +99,7 @@ export default function ArtistScreen() {
         ) : null}
       </Collection>
       <ArtPicker kind="artist" id={id} title={a?.name ?? ''} open={picking} onClose={() => setPicking(false)} onDone={() => [0, 3000].forEach((ms) => setTimeout(page.refresh, ms))} />
+      <RemoveSheet target={removing ? { kind: 'artist', ref: id, title: a?.name ?? '' } : null} onClose={() => setRemoving(false)} onDone={router.back} />
     </>
   );
 }

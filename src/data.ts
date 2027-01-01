@@ -45,3 +45,5 @@ export const useStarred = () => useResource('nd/starred', nd.starred);
 export const useSongs = () => useResource('nd/songs', () => nd.songs(2000));
 export const useArtistPage = (id: string) => useResource(`artistpage/${id}`, () => api.artistPage(id));
 export const useSimilarArtists = (id: string) => useResource(`similar/${id}`, () => api.similarArtists(id));
+export const useTrash = () => useResource('trash', api.trash);
+export const useTrashShelf = () => useResource('trash/shelf', api.trashShelf);
