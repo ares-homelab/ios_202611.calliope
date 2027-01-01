@@ -115,7 +115,7 @@ function KindList({ kind }: { kind: MissingKind }) {
     try {
       const r = await api.missingAction(kind, x.id, action, value);
       if (r.write) Alert.alert('sent to the vault', 'the change lands in the vault within a minute.');
-      refreshKeys(key, 'missing');
+      refreshKeys(key, 'missing', 'trash');
     } catch (e) {
       Alert.alert("that didn't work", (e as Error).message);
     } finally {
@@ -124,7 +124,7 @@ function KindList({ kind }: { kind: MissingKind }) {
   };
   const ask = (x: MissingItem, action: string) =>
     isRisky(action)
-      ? Alert.alert(`${actionLabel(kind, action)}?`, x.title, [
+      ? Alert.alert(`${actionLabel(kind, action)}?`, action === 'delete_files' ? `${x.title}\nits files wait in the trash on ares for 30 days.` : x.title, [
           { text: actionLabel(kind, action), style: 'destructive', onPress: () => run(x, action) },
           { text: 'cancel', style: 'cancel' },
         ])

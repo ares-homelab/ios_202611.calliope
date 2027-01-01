@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { api, WORKFLOWS, type FanficBook, type Workflow } from '../api';
@@ -6,7 +7,9 @@ import { authors, plainText, statusOf } from '../format';
 import { patch, useResource } from '../store';
 import { F, fs, useTheme } from '../theme';
 import { ReadActions } from './readactions';
-import { BackBar, Cover, Empty, ErrorBox, Eyebrow, Screen, Segmented, Tag, useUi } from './ui';
+import { Sheet } from './sheet';
+import { RemoveSheet } from './trash';
+import { BackBar, Cover, Empty, ErrorBox, Eyebrow, IconButton, Screen, Segmented, Tag, useUi } from './ui';
 
 /** a fanfic's page: read it, keep it offline, its status and summary */
 export function FanficPage({ id }: { id: number }) {
@@ -16,6 +19,8 @@ export function FanficPage({ id }: { id: number }) {
   const res = useResource(`fanfic/book/${id}`, () => api.fanficBook(id));
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const b = res.data ?? list.data?.find((x) => x.id === id);
   if (!b)
     return (
@@ -41,7 +46,9 @@ export function FanficPage({ id }: { id: number }) {
   const about = plainText(res.data?.description ?? null);
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <BackBar label="back" />
+      <BackBar label="back" right={<IconButton name="more" label="more actions" onPress={() => setMenu(true)} />} />
+      <Sheet open={menu} onClose={() => setMenu(false)} items={[{ icon: 'trash', label: 'remove from ares', warn: true, onPress: () => setRemoving(true) }]} />
+      <RemoveSheet target={removing ? { kind: 'fanfic', ref: String(id), title: b.title } : null} onClose={() => setRemoving(false)} onDone={router.back} />
       <Screen top={false} gap={22} refreshing={res.loading && !!res.data} onRefresh={res.refresh}>
         <View style={{ flexDirection: 'row', gap: 18, alignItems: 'flex-end' }}>
           <Cover id={id} lib="fanfic" title={b.title} author={b.authors[0]} hasCover={b.has_cover ?? false} width={118} height={177} shadow />

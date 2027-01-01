@@ -7,7 +7,7 @@ import { Fragment, type ReactNode } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { Avatar, BackBar, Screen, useUi } from '../../components/ui';
 import { useConfig } from '../../config';
-import { useAudioQueue, useHome, useMixes, useWanted } from '../../data';
+import { useAudioQueue, useHome, useMixes, useTrash, useWanted } from '../../data';
 import { totalBytes, useDownloads } from '../../downloads';
 import { clock, count } from '../../format';
 import { nd } from '../../navidrome';
@@ -74,6 +74,7 @@ export default function Settings() {
   const queue = useAudioQueue();
   const wanted = useWanted();
   const mixes = useMixes();
+  const trash = useTrash();
   const dl = useDownloads();
   const tonight = (queue.data ?? []).filter((q) => q.kind === 'listening' || q.kind === 'tapped').length;
   const cotd = (mixes.data ?? []).some((m) => m.kind === 'cotd');
@@ -115,6 +116,7 @@ export default function Settings() {
           { label: 'wanted from apple music & plays', value: wanted.data ? count(wanted.data.total, 'song') : undefined, onPress: () => router.push('/wanted') },
           { label: 'tonight on ares', value: tonight ? `${count(tonight, 'book')} ticked` : 'nothing ticked', onPress: () => router.push('/tonight') },
           { label: 'downloads', value: `${gb(totalBytes(dl))} on this iphone`, onPress: () => router.push('/settings/downloads') },
+          { label: 'trash on ares', value: trash.data ? (trash.data.length ? count(trash.data.length, 'title') : 'empty') : undefined, onPress: () => router.push('/settings/trash') },
           {
             label: 'kindle sync',
             value: prefs.kosyncWrite ? 'read and write' : 'read only',
