@@ -301,8 +301,10 @@ export type ImportedPlaylist = { name: string; status?: string; songs?: number; 
 export type ImportAnswer = { name: string; status?: string; songs?: number; added?: number; pending?: number; part?: number; parts?: number; received?: number };
 
 export type FindKind = 'tv' | 'movies' | 'music' | 'books' | 'comics' | 'manga';
-export type FindStatus = 'new' | 'wanted' | 'downloading' | 'partial' | 'done' | 'failed' | 'removed' | 'unknown';
-export type Found = { kind: FindKind; id: string; title: string; creator?: string | null; type?: string | null; source?: string | null; year?: number | null; overview?: string | null; detail?: string | null; poster?: string | null; in_library: boolean; status: FindStatus };
+export type FindStatus = 'new' | 'wanted' | 'paused' | 'queued' | 'held' | 'downloading' | 'downloaded' | 'partial' | 'done' | 'failed' | 'trash' | 'removed' | 'unknown';
+/** what ares has of a title, or how far getting it is; `in_library`: add has nothing to do */
+export type Already = { status: FindStatus; progress?: number | null; note?: string | null; in_library: boolean };
+export type Found = { kind: FindKind; id: string; title: string; creator?: string | null; type?: string | null; source?: string | null; year?: number | null; overview?: string | null; detail?: string | null; poster?: string | null } & Already;
 export type FoundResults = { results: Found[]; errors?: Partial<Record<FindKind, string>>; pending?: FindKind[]; needs?: Partial<Record<FindKind, string>> };
 export type FoundRequest = Pick<Found, 'kind' | 'id' | 'title' | 'creator' | 'type' | 'year' | 'poster' | 'status'> & { added: string; progress?: number | null; detail?: string | null; releases?: PickedRelease[]; pick?: PickInfo | null };
 /** a book's automatic pick: full last error, tries so far, the next automatic try (none once it gave up, or `rule`: the language rule refused it; `edition`: no edition was good enough, choosing one by hand helps) */
@@ -458,6 +460,7 @@ export const api = {
   mix: (id: string) => request<Mix>(`/mixes/${encodeURIComponent(id)}`),
   played: (songs: { id: string; at: string; seconds: number; title?: string; artist?: string; album?: string }[]) => request<{ ok: boolean }>('/plays', { method: 'POST', body: JSON.stringify(songs) }),
   find: (text: string, kind?: FindKind, editions?: boolean) => request<FoundResults>(`/search${q({ q: text, kind, editions })}`, {}, undefined, 60000),
+  findAlready: ({ kind, id, title, creator, type, year }: Found) => request<Already>(`/search/already${q({ kind, id, title, creator, type, year })}`, {}, undefined, 20000),
   findAdd: ({ kind, id, title, creator }: Found) => request<Found>('/search/add', { method: 'POST', body: JSON.stringify({ kind, id, title, creator }) }, undefined, 60000),
   releases: (f: Pick<Found, 'kind' | 'id'>, part: Part) => request<Releases>(`/search/releases${q({ kind: f.kind, id: f.id, ...part })}`, {}, undefined, 60000),
   grabRelease: (f: Pick<Found, 'kind' | 'id'>, guid: string, part: Part) => request<FoundRequest>('/search/releases/grab', { method: 'POST', body: JSON.stringify({ kind: f.kind, id: f.id, guid, ...part }) }, undefined, 200000),
