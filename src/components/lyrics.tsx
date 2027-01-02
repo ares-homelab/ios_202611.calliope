@@ -36,7 +36,7 @@ function LyricsBar({ id, title, l, k }: { id: string; title: string; l: Lyrics; 
   }, [said]);
   const last = l.reports?.at(-1);
   const some = l.lines.length > 0;
-  const has = !!translated(l, 'pt');
+  const has = !!translated(l);
   const run = (doing: string, job: () => Promise<string>, undoNext: boolean) => {
     setBusy(doing);
     setSaid('');
@@ -56,7 +56,7 @@ function LyricsBar({ id, title, l, k }: { id: string; title: string; l: Lyrics; 
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: some ? undefined : 'center', gap: 8, minHeight: 34 }}>
       {some || busy ? (
         <Text accessibilityLiveRegion="polite" numberOfLines={2} style={{ flex: some ? 1 : undefined, fontFamily: F.sans, fontSize: fs(13), color: k.muted }}>
-          {busy || said || (on && !has ? 'no translation yet' : '')}
+          {busy || said}
         </Text>
       ) : null}
       {!busy && last && (undoable || !some) ? <Pill label="undo" hint="bring the lyrics before back" onPress={undo} k={k} /> : null}
@@ -84,7 +84,7 @@ export function LyricsView({ t, k }: { t: Track; k: Tint }) {
   const res = useResource(lyricsKey(song?.id), () => getLyrics(song));
   const prefs = usePrefs();
   const l = res.data;
-  const other = prefs.translate ? translated(l, prefs.translateTo) : undefined;
+  const other = prefs.translate ? translated(l) : undefined;
   const ms = s.time * 1000;
   const cur = l?.synced ? l.lines.reduce((a, x, i) => ((x.start ?? 0) <= ms + 300 ? i : a), -1) : -1;
   const scroll = useRef<ScrollView>(null);

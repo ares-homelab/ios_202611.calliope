@@ -10,7 +10,6 @@ import { useConfig } from '../../config';
 import { useAudioQueue, useHome, useMixes, useTrash, useWanted } from '../../data';
 import { totalBytes, useDownloads } from '../../downloads';
 import { clock, count } from '../../format';
-import { LANGS } from '../../lyrictext';
 import { nd } from '../../navidrome';
 import { clearCache, refreshAll, useNet } from '../../store';
 import { F, fs, getPrefs, setPrefs, usePrefs, useTheme, type Mode, type Quality } from '../../theme';
@@ -130,7 +129,6 @@ export default function Settings() {
           { label: 'quality on cellular', value: qLabel(prefs.cellular), onPress: () => pick('quality on cellular', QUALITY, (cellular) => setPrefs({ cellular })) },
           { label: 'lyrics', value: prefs.lrclib ? 'tags, then online' : 'tags only', onPress: () => setPrefs({ lrclib: !prefs.lrclib }) },
           { label: 'lyrics translation', value: prefs.translate ? 'on' : 'off', on: prefs.translate, onPress: () => setPrefs({ translate: !prefs.translate }) },
-          { label: 'other languages to', value: LANGS[prefs.translateTo], onPress: () => setPrefs({ translateTo: prefs.translateTo === 'pt' ? 'en' : 'pt' }) },
           { label: 'crossfade', value: prefs.crossfade ? `${prefs.crossfade} s` : 'off', onPress: () => pick('crossfade', CROSSFADE, (v) => setPrefs({ crossfade: Number(v) })) },
         ])}
         {section('notifications', [
