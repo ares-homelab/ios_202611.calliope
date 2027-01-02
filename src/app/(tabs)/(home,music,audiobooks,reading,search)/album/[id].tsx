@@ -27,6 +27,7 @@ export default function AlbumScreen() {
         loading={res.loading}
         error={res.error}
         refresh={res.refresh}
+        findOn={() => router.navigate({ pathname: '/search', params: { q: [a?.name, a?.artist].filter(Boolean).join(' '), kind: 'music', at: String(Date.now()) } })}
       />
       <ArtPicker kind="album" id={id} title={a?.name ?? ''} open={picking} onClose={() => setPicking(false)} onDone={() => [1500, 5000].forEach((ms) => setTimeout(res.refresh, ms))} />
       <RemoveSheet target={removing ? { kind: 'album', ref: id, title: a?.name ?? '' } : null} onClose={() => setRemoving(false)} onDone={router.back} />

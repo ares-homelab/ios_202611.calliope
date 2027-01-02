@@ -27,6 +27,7 @@ export function Collection({
   children,
   lines,
   sections,
+  findOn,
 }: {
   ctx: Context;
   title: string;
@@ -44,6 +45,7 @@ export function Collection({
   children?: ReactNode;
   lines?: Record<string, string | null | undefined>;
   sections?: { title: string; sub?: string; ids: string[] }[];
+  findOn?: () => void;
 }) {
   const u = useUi();
   const { c } = useTheme();
@@ -58,6 +60,11 @@ export function Collection({
             {songs.length ? (
               <Pressable accessibilityRole="button" accessibilityLabel={dl.all ? 'downloaded' : 'download'} onPress={dl.run} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name={dl.all ? 'downloaded' : 'download'} size={22} color={dl.all || dl.busy ? c.accent : c.text} />
+              </Pressable>
+            ) : null}
+            {findOn ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="find this" onPress={findOn} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="find" size={22} color={c.text} />
               </Pressable>
             ) : null}
             {menu?.length ? (
