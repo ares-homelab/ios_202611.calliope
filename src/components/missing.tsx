@@ -12,7 +12,7 @@ import { Bar, Button, Chips, Empty, ErrorBox, useUi } from './ui';
 
 const ICON: Record<string, IconName> = { search: 'find', monitor: 'check', unmonitor: 'close', delete: 'close', delete_files: 'close', section: 'list', priority: 'pin', remove: 'close' };
 
-const MISSING_TO_FIND_KIND: Record<MissingKind, FindKind | null> = { books: 'books', songs: 'music', tv: 'tv', movies: 'movies', comics: 'comics', manga: 'manga' };
+const FIND_KIND: Record<MissingKind, FindKind> = { books: 'books', songs: 'music', tv: 'tv', movies: 'movies', comics: 'comics', manga: 'manga' };
 
 type Menu = { title: string; items: SheetItem[] } | null;
 
@@ -145,18 +145,11 @@ function KindList({ kind }: { kind: MissingKind }) {
               })
             : ask(x, a),
     }));
-    const findKind = MISSING_TO_FIND_KIND[kind];
-    if (findKind)
+    if (!/^(season|episode):/.test(x.id))
       items.unshift({
-        icon: 'find',
-        label: 'find this',
-        onPress: () => router.navigate({ pathname: '/search', params: { q: [x.title, x.subtitle].filter(Boolean).join(' '), kind: findKind, at: String(Date.now()) } }),
-      });
-    if (kind === 'books')
-      items.push({
-        icon: 'search',
-        label: 'search for an edition',
-        onPress: () => router.navigate({ pathname: '/search', params: { q: [x.title, x.subtitle].filter(Boolean).join(' '), kind: 'books', at: String(Date.now()) } }),
+        icon: kind === 'books' ? 'search' : 'find',
+        label: kind === 'books' ? 'search for an edition' : 'find this',
+        onPress: () => router.navigate({ pathname: '/search', params: { q: [x.title, kind === 'books' && x.subtitle].filter(Boolean).join(' '), kind: FIND_KIND[kind], at: String(Date.now()) } }),
       });
     Object.entries(x.links ?? {}).forEach(([label, url]) => items.push({ icon: 'share', label: `look on ${label}`, onPress: () => Linking.openURL(url) }));
     setMenu({ title: x.title, items });

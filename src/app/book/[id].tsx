@@ -77,14 +77,14 @@ function CalliopePage({ id }: { id: number }) {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <BackBar label="back" right={<IconButton name="more" label="more actions" onPress={() => setMenu(true)} />} />
-        <Sheet
-          open={menu}
-          onClose={() => setMenu(false)}
-          items={[
-            { icon: 'pin', label: pinned ? 'unpin book' : 'pin book', onPress: togglePin },
-            { icon: 'trash', label: 'remove from ares', warn: true, onPress: () => setRemoving(true) },
-          ]}
-        />
+      <Sheet
+        open={menu}
+        onClose={() => setMenu(false)}
+        items={[
+          { icon: 'pin', label: pinned ? 'unpin book' : 'pin book', onPress: togglePin },
+          { icon: 'trash', label: 'remove from ares', warn: true, onPress: () => setRemoving(true) },
+        ]}
+      />
       <RemoveSheet target={removing ? { kind: 'book', ref: String(id), title: b.title } : null} onClose={() => setRemoving(false)} onDone={router.back} />
       <Screen
         top={false}
