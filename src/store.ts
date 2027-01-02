@@ -74,6 +74,8 @@ export const refreshPrefix = (prefix: string, except?: string) => refreshKeys(..
 
 export const refreshAll = () => flush().then(() => refreshKeys(...fetchers.keys()));
 
+export const peek = <T>(key: string) => (hydrate(key), entries.get(key)?.data as T | undefined);
+
 export function patch<T>(key: string, fn: (data: T) => T) {
   hydrate(key);
   const e = entries.get(key);
