@@ -5,15 +5,14 @@ import { outcome, reasons, translated } from '../src/lyrictext.ts';
 const line = (value) => ({ value });
 const song = { synced: true, id: 'a', lines: [line('paper boats'), line('on a kitchen floor')] };
 
-test('the one translation there is wins over the setting, the setting picks between two', () => {
-  const pt = { lines: ['barcos de papel', 'no chão da cozinha'] };
-  const en = { lines: ['paper boats', 'on a kitchen floor'] };
-  assert.equal(translated({ ...song, translations: { pt } }, 'en'), pt.lines);
-  assert.equal(translated({ ...song, translations: { en } }, 'pt'), en.lines);
-  assert.equal(translated({ ...song, translations: { pt, en } }, 'en'), en.lines);
-  assert.equal(translated({ ...song, translations: {} }, 'pt'), undefined);
-  assert.equal(translated(song, 'pt'), undefined);
-  assert.equal(translated(null, 'pt'), undefined);
+test('only an english translation is shown', () => {
+  const es = { ...song, lines: [line('barcos de papel')] };
+  const en = { lang: 'es', lines: ['paper boats'] };
+  assert.equal(translated({ ...es, translations: { en } }), en.lines);
+  assert.equal(translated({ ...song, translations: { pt: { lines: ['barcos de papel'] } } }), undefined);
+  assert.equal(translated({ ...song, translations: {} }), undefined);
+  assert.equal(translated(song), undefined);
+  assert.equal(translated(null), undefined);
 });
 
 test('only lyrics with times can be out of sync', () => {

@@ -1,7 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { StyleSheet, useColorScheme } from 'react-native';
 import { readJson, writeJson } from './files';
-import type { Lang } from './lyrictext';
 import { NOTIFY_DEFAULTS, type NotifyPrefs } from './notify-defaults';
 
 export type Colors = {
@@ -99,11 +98,11 @@ export type Mode = 'dark' | 'light' | 'system';
 export type Quality = 'original' | '320' | '192' | '128';
 export type Spacing = 'tight' | 'normal' | 'loose';
 export type Reader = { size: number; spacing: Spacing; page: string };
-type Prefs = { mode: Mode; v?: number; wifi: Quality; cellular: Quality; lrclib: boolean; translate: boolean; translateTo: Lang; name: string; crossfade: number; notify: NotifyPrefs; reader: Reader; kosyncWrite: boolean };
+type Prefs = { mode: Mode; v?: number; wifi: Quality; cellular: Quality; lrclib: boolean; translate: boolean; name: string; crossfade: number; notify: NotifyPrefs; reader: Reader; kosyncWrite: boolean };
 
 export const READER_SIZE = { min: 14, max: 32, step: 2 };
 export const LINE: Record<Spacing, number> = { tight: 1.25, normal: 1.45, loose: 1.75 };
-const DEFAULTS: Prefs = { mode: 'system', v: 2, wifi: 'original', cellular: '192', lrclib: true, translate: true, translateTo: 'pt', name: 'mars', crossfade: 0, notify: NOTIFY_DEFAULTS, reader: { size: 18, spacing: 'normal', page: 'book' }, kosyncWrite: true };
+const DEFAULTS: Prefs = { mode: 'system', v: 2, wifi: 'original', cellular: '192', lrclib: true, translate: true, name: 'mars', crossfade: 0, notify: NOTIFY_DEFAULTS, reader: { size: 18, spacing: 'normal', page: 'book' }, kosyncWrite: true };
 const saved = readJson<Partial<Prefs>>('prefs.json', {});
 let prefs: Prefs = saved.v === 2 ? { ...DEFAULTS, ...saved, reader: { ...DEFAULTS.reader, ...saved.reader } } : DEFAULTS;
 export const getPrefs = () => prefs;
