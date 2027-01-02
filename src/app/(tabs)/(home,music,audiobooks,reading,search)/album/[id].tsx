@@ -21,12 +21,13 @@ export default function AlbumScreen() {
         sub={a?.artist}
         meta={a ? meta : undefined}
         art={a?.coverArt}
-        menu={[{ icon: 'album', label: 'choose cover', onPress: () => setPicking(true) }, { icon: 'trash', label: 'remove from ares', warn: true, onPress: () => setRemoving(true) }]}
+        menu={[{ icon: 'find', label: 'find this album', onPress: () => router.navigate({ pathname: '/search', params: { q: a?.name ?? '', kind: 'music', at: String(Date.now()) } }) }, { icon: 'album', label: 'choose cover', onPress: () => setPicking(true) }, { icon: 'trash', label: 'remove from ares', warn: true, onPress: () => setRemoving(true) }]}
         songs={a?.song ?? []}
         numbered
         loading={res.loading}
         error={res.error}
         refresh={res.refresh}
+        findOn={() => router.navigate({ pathname: '/search', params: { q: a?.name ?? '', kind: 'music', at: String(Date.now()) } })}
       />
       <ArtPicker kind="album" id={id} title={a?.name ?? ''} open={picking} onClose={() => setPicking(false)} onDone={() => [1500, 5000].forEach((ms) => setTimeout(res.refresh, ms))} />
       <RemoveSheet target={removing ? { kind: 'album', ref: id, title: a?.name ?? '' } : null} onClose={() => setRemoving(false)} onDone={router.back} />
