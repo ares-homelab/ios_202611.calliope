@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Text, View } from 'react-native';
-import { api, ApiError, type FindKind, type Found, type FoundResults, type VaultNote } from '../api';
-import { addNote, canPick, editionsQuery, existingAsk, existingNote, FIND_KINDS, foundLine, isWork, mergeFound, prefetchEditions, sourceLine } from '../found';
+import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
+import { api, ApiError, type Already, type FindKind, type Found, type FoundResults, type VaultNote } from '../api';
+import { addNote, canPick, editionsQuery, existingAsk, existingNote, FIND_KINDS, foundLine, hereLine, hereTitle, isWork, mergeFound, prefetchEditions, sourceLine } from '../found';
 import { refreshKeys } from '../store';
 import { F, fs, useTheme } from '../theme';
 import { Icon, type IconName } from './icon';
@@ -39,6 +39,8 @@ function Title({ children }: { children: string }) {
 
 function FoundRow({ f, busy, onAdd, onPick, onFindThis }: { f: Found; busy: boolean; onAdd: () => void; onPick?: () => void; onFindThis?: () => void }) {
   const u = useUi();
+  const { c } = useTheme();
+  const here = f.status === 'done' && !f.note ? null : hereLine(f);
   return (
     <View style={[u.row, u.line, { gap: 14, paddingVertical: 10 }]}>
       <Poster kind={f.kind} uri={f.poster} />
@@ -50,6 +52,11 @@ function FoundRow({ f, busy, onAdd, onPick, onFindThis }: { f: Found; busy: bool
         <Text numberOfLines={1} style={u.muted}>
           {sourceLine(f)}
         </Text>
+        {here ? (
+          <Text numberOfLines={2} style={[u.muted, { color: c.text }]}>
+            {here}
+          </Text>
+        ) : null}
         {f.overview ? (
           <Text numberOfLines={2} style={u.soft}>
             {f.overview}
@@ -58,7 +65,13 @@ function FoundRow({ f, busy, onAdd, onPick, onFindThis }: { f: Found; busy: bool
         {onPick ? <Button label="pick release" kind="outline" onPress={onPick} style={{ alignSelf: 'flex-start', marginTop: 6 }} /> : null}
         {onFindThis ? <Button label="find this" kind="outline" icon="find" onPress={onFindThis} style={{ alignSelf: 'flex-start', marginTop: 6 }} /> : null}
       </View>
-      {f.in_library ? <StatusPill status={f.status === 'wanted' ? 'added' : 'in library'} /> : <Button label="add" kind="outline" busy={busy} onPress={onAdd} />}
+      {f.in_library ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${f.title}: ${hereLine(f) ?? 'added'}`} disabled={busy} hitSlop={12} onPress={onAdd} style={{ opacity: busy ? 0.5 : 1 }}>
+          <StatusPill status={f.status === 'done' || f.status === 'partial' ? 'in library' : 'added'} />
+        </Pressable>
+      ) : (
+        <Button label="add" kind="outline" busy={busy} onPress={onAdd} />
+      )}
     </View>
   );
 }
@@ -119,9 +132,10 @@ export function useFind() {
     prefetched.current = q;
     api.find(wanted, 'books', true).catch(() => {});
   }, [q, results, editions]);
-  const added = (f: Found) =>
-    setState((s) => (s.results ? { ...s, results: { ...s.results, results: s.results.results.map((x) => (key(x) === key(f) ? { ...x, in_library: true, status: f.status } : x)) } } : s));
-  return { ...state, run, added, back: () => run(typed.current) };
+  const update = (f: Found, now: Already) =>
+    setState((s) => (s.results ? { ...s, results: { ...s.results, results: s.results.results.map((x) => (key(x) === key(f) ? { ...x, ...now } : x)) } } : s));
+  const added = (f: Found) => update(f, { in_library: true, status: f.status, progress: null, note: null });
+  return { ...state, run, update, added, back: () => run(typed.current) };
 }
 
 /** tv, movies, music, books, comics and manga that aren't on ares yet: results of the last search (what was added lives in missing → status) */
@@ -152,7 +166,29 @@ export function FindNew({ find, start = 'all' }: { find: ReturnType<typeof useFi
       { text: 'cancel', style: 'cancel' },
     ]);
   };
+  /** asked again at the tap: the search may be minutes old. An older api has no such check */
+  const check = async (f: Found): Promise<Found> => {
+    setBusy(key(f));
+    try {
+      const now = await api.findAlready(f);
+      if (now.status === 'unknown') return { ...f, status: 'unknown', note: now.note };
+      find.update(f, now);
+      return { ...f, ...now };
+    } catch (e) {
+      return e instanceof ApiError && e.status === 404 ? f : { ...f, status: 'unknown', note: null };
+    } finally {
+      setBusy(null);
+    }
+  };
   const startFindThis = async (f: Found) => {
+    const now = await check(f);
+    if (!now.in_library && now.status !== 'downloaded') return askVault(f);
+    Alert.alert(hereTitle(now), hereLine(now) ?? undefined, [
+      { text: 'find it anyway', onPress: () => askVault(f) },
+      { text: 'cancel', style: 'cancel' },
+    ]);
+  };
+  const askVault = async (f: Found) => {
     let n: VaultNote | null = null;
     try {
       n = (await api.vaultExisting(f.title, author(f))).existing;
@@ -190,15 +226,15 @@ export function FindNew({ find, start = 'all' }: { find: ReturnType<typeof useFi
       setBusy(null);
     }
   };
-  const confirm = (f: Found) =>
-    Alert.alert(`add ${f.title}?`, addNote(f), [
-      { text: 'add', onPress: () => add(f) },
-      ...(isWork(f) ? [{ text: 'choose an edition', onPress: () => find.run(editionsQuery(f), true) }] : []),
-      { text: 'cancel', style: 'cancel' as const },
-    ]);
+  const confirm = async (f: Found) => {
+    const now = await check(f);
+    const edition = isWork(f) ? [{ text: 'choose an edition', onPress: () => find.run(editionsQuery(f), true) }] : [];
+    if (now.in_library) Alert.alert(now.status === 'unknown' ? f.title : hereTitle(now), hereLine(now) ?? undefined, [...edition, { text: 'ok', style: 'cancel' }]);
+    else Alert.alert(`add ${f.title}?`, [hereLine(now), addNote(f)].filter(Boolean).join('\n\n'), [{ text: 'add', onPress: () => add(f) }, ...edition, { text: 'cancel', style: 'cancel' }]);
+  };
 
   if (!find.q) return <Empty>type a title and search: tv, movies, music, books, comics and manga that aren’t on ares yet. what you add shows up in missing → status.</Empty>;
-  if (picking && picking.q === find.q) return <PickRelease key={key(picking.f)} f={picking.f} onBack={() => setPicking(null)} onGrabbed={find.added} />;
+  if (picking && picking.q === find.q) return <PickRelease key={key(picking.f)} f={picking.f} check={check} onBack={() => setPicking(null)} onGrabbed={find.added} />;
   const kinds = FIND_KINDS.filter((k) => (find.editions ? k === 'books' : kind === 'all' || k === kind));
   const all = find.results?.results ?? [];
   const errors = kinds.filter((k) => find.results?.errors?.[k]);

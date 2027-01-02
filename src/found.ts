@@ -23,7 +23,9 @@ export const prefetchEditions = (r: Pick<FoundResults, 'results'>) => {
   return top && isWork(top) && !top.in_library ? editionsQuery(top) : null;
 };
 
-const STATUS: Record<FindStatus, string> = {
+const percent = (p: number) => `${Math.min(99, Math.round(p * 100))}%`;
+
+const STATUS: Partial<Record<FindStatus, string>> = {
   new: 'not added',
   wanted: 'waiting for a release',
   downloading: 'downloading',
@@ -35,11 +37,40 @@ const STATUS: Record<FindStatus, string> = {
 };
 
 export const requestLine = (r: Pick<FoundRequest, 'kind' | 'status' | 'progress' | 'detail'>) => {
-  if (r.status === 'downloading' && r.progress != null) return `downloading, ${Math.round(r.progress * 100)}%`;
+  if (r.status === 'downloading' && r.progress === 1) return 'downloaded, not in the library yet';
+  if (r.status === 'downloading' && r.progress != null) return `downloading, ${percent(r.progress)}`;
   if (r.kind === 'books' && r.status === 'wanted') return r.detail === 'looking for an edition' ? r.detail : 'queued';
   if (r.kind === 'manga' && r.status === 'wanted') return 'waiting for chapters';
   return STATUS[r.status] ?? r.status;
 };
+
+const HERE: Partial<Record<FindStatus, string>> = {
+  done: 'in the library',
+  partial: 'partly in the library',
+  downloading: 'downloading',
+  downloaded: 'downloaded · not in the library yet',
+  queued: 'asked for · waiting in the import queue',
+  held: 'asked for · on hold, ares is holding these for now',
+  paused: 'added · nothing is looking for it',
+  failed: 'tried before · failed',
+  trash: 'taken off ares · still in the trash',
+  removed: 'was on ares before · taken off',
+  unknown: "couldn't check what's already on ares",
+};
+const LOOKING: Partial<Record<FindKind, string>> = { books: 'asked for · looking for an edition', manga: 'asked for · waiting for chapters' };
+
+/** what ares already has or does with a title, null when nothing */
+export const hereLine = (f: Pick<Found, 'kind' | 'status' | 'progress' | 'note'>) => {
+  const line = f.status === 'wanted' ? (LOOKING[f.kind] ?? 'asked for · looking for a release') : HERE[f.status];
+  if (!line) return null;
+  const note = f.kind === 'books' && f.status === 'wanted' ? null : f.note;
+  return [line, f.status === 'downloading' && f.progress != null ? percent(f.progress) : null, note].filter(Boolean).join(' · ');
+};
+
+const WHERE: Partial<Record<FindStatus, string>> = { done: 'already in the library', partial: 'already partly in the library', paused: 'already added', trash: 'in the trash' };
+
+/** the alert's title when there is nothing to add */
+export const hereTitle = (f: Pick<Found, 'title' | 'status'>) => `${f.title} is ${WHERE[f.status] ?? 'already on its way'}`;
 
 /** what adding does, for the confirm */
 export const addNote = (f: Pick<Found, 'kind' | 'type'>) => {

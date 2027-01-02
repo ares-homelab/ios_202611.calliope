@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Text, TextInput, View } from 'react-native';
 import { api, type Found, type Part, type Release, type Releases } from '../api';
-import { bytes, langBadge, partOf, releaseLine, releaseSource } from '../found';
+import { bytes, hereLine, langBadge, partOf, releaseLine, releaseSource } from '../found';
 import { refreshKeys } from '../store';
 import { F, fs, useTheme } from '../theme';
 import { Button, Empty, ErrorBox, SectionHead, StatusPill, useUi } from './ui';
@@ -54,7 +54,7 @@ function Num({ label, value, onChange, onDone }: { label: string; value: string;
 }
 
 /** one title's releases, best first; picking one sends it to the import queue after a confirm */
-export function PickRelease({ f, onBack, onGrabbed }: { f: Found; onBack: () => void; onGrabbed: (f: Found) => void }) {
+export function PickRelease({ f, check, onBack, onGrabbed }: { f: Found; check: (f: Found) => Promise<Found>; onBack: () => void; onGrabbed: (f: Found) => void }) {
   const u = useUi();
   const { c } = useTheme();
   const list = useReleases(f);
@@ -62,6 +62,16 @@ export function PickRelease({ f, onBack, onGrabbed }: { f: Found; onBack: () => 
   const [episode, setEpisode] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [sent, setSent] = useState<string[]>([]);
+  const [now, setNow] = useState(f);
+  useEffect(() => {
+    let on = true;
+    check(f).then((x) => on && setNow(x));
+    return () => {
+      on = false;
+    };
+    // once, when the list opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const grab = async (r: Release) => {
     setBusy(r.guid);
@@ -69,6 +79,7 @@ export function PickRelease({ f, onBack, onGrabbed }: { f: Found; onBack: () => 
       await api.grabRelease(f, r.guid, list.part);
       setSent((s) => [...s, r.guid]);
       onGrabbed({ ...f, in_library: true, status: f.in_library ? f.status : 'wanted' });
+      check(f).then(setNow);
       refreshKeys('search/requests');
     } catch (e) {
       Alert.alert('not sent', (e as Error).message);
@@ -77,15 +88,17 @@ export function PickRelease({ f, onBack, onGrabbed }: { f: Found; onBack: () => 
     }
   };
   const confirm = (r: Release) =>
-    Alert.alert('download this release?', `${r.title}\n\n${bytes(r.size)}, ${r.seeders} seeding. ${f.title} is followed on ares without a search of its own.`, [
+    Alert.alert('download this release?', `${here ? `${here}\n\n` : ''}${r.title}\n\n${bytes(r.size)}, ${r.seeders} seeding. ${f.title} is followed on ares without a search of its own.`, [
       { text: 'download', onPress: () => grab(r) },
       { text: 'cancel', style: 'cancel' },
     ]);
   const search = () => list.run(partOf(season, episode));
+  const here = hereLine(now);
   const found = list.results?.results;
   return (
     <>
       <SectionHead title={`releases of ${f.title}`} right="all results" onPress={onBack} />
+      {here ? <Text style={[u.soft, { paddingVertical: 4, color: c.text }]}>{here}</Text> : null}
       {f.kind === 'tv' ? (
         <View style={[u.row, { gap: 10 }]}>
           <Num label="season" value={season} onChange={setSeason} onDone={search} />

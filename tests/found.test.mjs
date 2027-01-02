@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addNote, bytes, canPick, editionsQuery, existingAsk, existingNote, foundLine, isWork, prefetchEditions, langBadge, mergeFound, partOf, pickedLine, releaseLine, releaseSource, requestLine, requestSource, sourceLine } from '../src/found.ts';
+import { addNote, bytes, canPick, editionsQuery, existingAsk, existingNote, foundLine, hereLine, hereTitle, isWork, prefetchEditions, langBadge, mergeFound, partOf, pickedLine, releaseLine, releaseSource, requestLine, requestSource, sourceLine } from '../src/found.ts';
 
 test('foundLine leaves out what is missing and says what music is', () => {
   assert.equal(foundLine({ kind: 'tv', year: 2017, creator: 'Netflix' }), 'Netflix · 2017');
@@ -21,6 +21,29 @@ test('requestLine shows progress only when there is one', () => {
   assert.equal(requestLine({ kind: 'movies', status: 'wanted' }), 'waiting for a release');
   assert.equal(requestLine({ kind: 'books', status: 'wanted' }), 'queued');
   assert.equal(requestLine({ kind: 'tv', status: 'something newer' }), 'something newer');
+});
+
+test('a download that ended is not at 100%', () => {
+  assert.equal(requestLine({ kind: 'music', status: 'downloading', progress: 0.999 }), 'downloading, 99%');
+  assert.equal(requestLine({ kind: 'music', status: 'downloading', progress: 1 }), 'downloaded, not in the library yet');
+});
+
+test('a title says what ares already has or does with it', () => {
+  const at = (status, more = {}) => hereLine({ kind: 'movies', status, ...more });
+  assert.equal(at('new'), null);
+  assert.equal(at('something newer'), null);
+  assert.equal(at('done'), 'in the library');
+  assert.equal(at('partial', { note: '4 of 10 episodes' }), 'partly in the library · 4 of 10 episodes');
+  assert.equal(at('downloading', { progress: 0.425 }), 'downloading · 43%');
+  assert.equal(at('downloading', { progress: null }), 'downloading');
+  assert.equal(at('wanted'), 'asked for · looking for a release');
+  assert.equal(at('wanted', { kind: 'books', note: 'looking for an edition' }), 'asked for · looking for an edition');
+  assert.equal(at('held', { note: 'x (2026)' }), 'asked for · on hold, ares is holding these for now · x (2026)');
+  assert.equal(at('failed', { note: 'no seeders' }), 'tried before · failed · no seeders');
+  assert.equal(at('unknown'), "couldn't check what's already on ares");
+  assert.equal(hereTitle({ title: 'x', status: 'done' }), 'x is already in the library');
+  assert.equal(hereTitle({ title: 'x', status: 'held' }), 'x is already on its way');
+  assert.equal(hereTitle({ title: 'x', status: 'paused' }), 'x is already added');
 });
 
 test('the confirm says how much of the music is followed', () => {
