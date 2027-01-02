@@ -1,4 +1,5 @@
 import { getConfig } from './config';
+import type { Lyrics, Reason } from './lyrictext';
 import type { MarkKind } from './marks';
 
 export type Workflow = 'TBR' | 'ONGOING' | 'READ' | 'DNF';
@@ -507,6 +508,9 @@ export const api = {
   setAlbumArt: (id: string, url: string | null) => request<{ ok: boolean }>(`/artwork/album/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ url }) }, undefined, 60000),
   setArtistArt: (id: string, url: string) => request<{ ok: boolean; image?: string | null }>(`/artwork/artist/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ url }) }, undefined, 60000),
   artistPage: (id: string) => request<ArtistPage>(`/artwork/artist/${encodeURIComponent(id)}`),
+  lyrics: (id: string, tags_only: boolean) => request<Lyrics>(`/lyrics/${encodeURIComponent(id)}${q({ tags_only })}`, {}, undefined, 40000),
+  reportLyrics: (id: string, shown: string, reason: Reason) => request<Lyrics>(`/lyrics/${encodeURIComponent(id)}/report`, { method: 'POST', body: JSON.stringify({ id: shown, reason }) }, undefined, 60000),
+  undoLyrics: (id: string) => request<Lyrics>(`/lyrics/${encodeURIComponent(id)}/report`, { method: 'DELETE' }, undefined, 60000),
   similarArtists: (id: string) => request<{ artists: SimilarArtist[] }>(`/artwork/artist/${encodeURIComponent(id)}/similar`, {}, undefined, 40000),
   importedPlaylists: () => request<ImportedPlaylist[]>('/applemusic/playlists'),
   importPlaylist: (name: string, folder: string, songs: unknown[], part?: number, parts?: number) =>

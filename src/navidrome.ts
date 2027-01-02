@@ -1,6 +1,7 @@
 import { getConfig, type Nd } from './config';
 import { OfflineError } from './api';
 import { adLyrics } from './adlyrics';
+import type { Lyrics } from './lyrictext';
 
 export type Song = {
   id: string;
@@ -37,7 +38,6 @@ export type Album = {
 };
 export type Artist = { id: string; name: string; albumCount?: number; coverArt?: string; artistImageUrl?: string; album?: Album[] };
 export type Playlist = { id: string; name: string; songCount?: number; duration?: number; coverArt?: string; owner?: string; comment?: string; entry?: Song[] };
-export type Lyrics = { synced: boolean; lines: { start?: number; value: string }[] };
 
 const auth = (nd: Nd) => `u=${encodeURIComponent(nd.user)}&t=${nd.token}&s=${nd.salt}&v=1.16.1&c=calliope&f=json`;
 
