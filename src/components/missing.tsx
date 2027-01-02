@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, Text, View } from 'react-native';
-import { api, type MissingItem, type MissingKind } from '../api';
+import { api, type FindKind, type MissingItem, type MissingKind } from '../api';
 import { useSections, useVaultSections } from '../data';
 import { actionLabel, groupBySection, isRisky, itemLine } from '../missing';
 import { refreshKeys, useResource } from '../store';
@@ -11,6 +11,8 @@ import { Sheet, type SheetItem } from './sheet';
 import { Bar, Button, Chips, Empty, ErrorBox, useUi } from './ui';
 
 const ICON: Record<string, IconName> = { search: 'find', monitor: 'check', unmonitor: 'close', delete: 'close', delete_files: 'close', section: 'list', priority: 'pin', remove: 'close' };
+
+const MISSING_TO_FIND_KIND: Record<MissingKind, FindKind | null> = { books: 'books', songs: 'music', tv: 'tv', movies: 'movies', comics: 'comics', manga: 'manga' };
 
 type Menu = { title: string; items: SheetItem[] } | null;
 
@@ -143,8 +145,15 @@ function KindList({ kind }: { kind: MissingKind }) {
               })
             : ask(x, a),
     }));
-    if (kind === 'books')
+    const findKind = MISSING_TO_FIND_KIND[kind];
+    if (findKind)
       items.unshift({
+        icon: 'find',
+        label: 'find this',
+        onPress: () => router.navigate({ pathname: '/search', params: { q: [x.title, x.subtitle].filter(Boolean).join(' '), kind: findKind, at: String(Date.now()) } }),
+      });
+    if (kind === 'books')
+      items.push({
         icon: 'search',
         label: 'search for an edition',
         onPress: () => router.navigate({ pathname: '/search', params: { q: [x.title, x.subtitle].filter(Boolean).join(' '), kind: 'books', at: String(Date.now()) } }),
