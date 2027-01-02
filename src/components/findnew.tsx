@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 import { api, ApiError, type Already, type FindKind, type Found, type FoundResults, type VaultNote } from '../api';
-import { addNote, canPick, editionsQuery, existingAsk, existingNote, FIND_KINDS, foundLine, hereLine, hereTitle, isWork, mergeFound, prefetchEditions, sourceLine } from '../found';
+import { addNote, canPick, editionsQuery, existingAsk, existingNote, FIND_KINDS, foundLine, hereLine, hereTitle, isWork, mergeFound, noEdition, opensPicker, prefetchEditions, sourceLine } from '../found';
 import { refreshKeys } from '../store';
 import { F, fs, useTheme } from '../theme';
 import { Icon, type IconName } from './icon';
@@ -76,25 +76,46 @@ function FoundRow({ f, busy, onAdd, onPick, onFindThis }: { f: Found; busy: bool
   );
 }
 
-export type Finding = { q: string; loading: boolean; editions?: boolean; results?: FoundResults; error?: string };
+/** above a book's editions: what ares has of it, and leaving the choice to ares */
+function Choice({ work, none, busy, onAres }: { work: Found; none: boolean; busy: boolean; onAres: () => void }) {
+  const u = useUi();
+  const { c } = useTheme();
+  const here = hereLine(work);
+  const open = isWork(work) && !work.in_library;
+  if (!here && !open) return null;
+  return (
+    <View style={[u.line, { gap: 8, paddingBottom: 14 }]}>
+      {here ? <Text style={[u.soft, { color: c.text }]}>{here}</Text> : null}
+      {open ? (
+        <>
+          <Text style={u.soft}>{none ? noEdition(work) : addNote(work)}</Text>
+          <Button label="let ares choose" kind="outline" busy={busy} onPress={onAres} style={{ alignSelf: 'flex-start' }} />
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+export type Finding = { q: string; loading: boolean; editions?: boolean; only?: FindKind; work?: Found; results?: FoundResults; error?: string };
 
 /** one search at a time, run on return: the metadata servers turn away a search per letter */
 export function useFind() {
   const [state, setState] = useState<Finding>({ q: '', loading: false });
   const latest = useRef(0);
   const typed = useRef('');
-  /** `editions` lists what can be downloaded of one book, to choose by hand */
-  /** `only` searches one kind (the missing screen's book search) */
-  const run = (text: string, editions = false, only?: FindKind) => {
+  /** `editions` lists what can be downloaded of one book, to choose by hand; `work` is the book they're for.
+   * `only` searches one kind (the missing screen's book search) */
+  const run = (text: string, editions = false, only?: FindKind, work?: Found) => {
     const q = text.trim();
     const n = ++latest.current;
     if (!editions) typed.current = q;
     if (!q) return setState({ q: '', loading: false });
-    setState({ q, loading: true, editions });
+    const asked = { q, editions, only, work };
+    setState({ ...asked, loading: true });
     api
       .find(q, editions ? 'books' : only, editions)
-      .then((results) => latest.current === n && setState({ q, loading: false, editions, results }))
-      .catch((e: Error) => latest.current === n && setState({ q, loading: false, editions, error: e.message }));
+      .then((results) => latest.current === n && setState((s) => ({ ...s, loading: false, results })))
+      .catch((e: Error) => latest.current === n && setState((s) => ({ ...s, loading: false, error: e.message })));
   };
   const { q, results, editions } = state;
   const asking = results?.pending?.[0];
@@ -132,10 +153,16 @@ export function useFind() {
     prefetched.current = q;
     api.find(wanted, 'books', true).catch(() => {});
   }, [q, results, editions]);
-  const update = (f: Found, now: Already) =>
-    setState((s) => (s.results ? { ...s, results: { ...s.results, results: s.results.results.map((x) => (key(x) === key(f) ? { ...x, ...now } : x)) } } : s));
+  const update = (f: Found, now: Already) => {
+    const same = (x: Found) => (key(x) === key(f) ? { ...x, ...now } : x);
+    setState((s) => ({ ...s, work: s.work && same(s.work), results: s.results && { ...s.results, results: s.results.results.map(same) } }));
+  };
   const added = (f: Found) => update(f, { in_library: true, status: f.status, progress: null, note: null });
-  return { ...state, run, update, added, back: () => run(typed.current) };
+  /** the edition picker for a book, unless another search started since `turn()` */
+  const pickFor = (f: Found, since: number) => {
+    if (latest.current === since) run(editionsQuery(f), true, undefined, f);
+  };
+  return { ...state, run, update, added, pickFor, turn: () => latest.current, again: () => run(q, editions, state.only, state.work), back: () => run(typed.current) };
 }
 
 /** tv, movies, music, books, comics and manga that aren't on ares yet: results of the last search (what was added lives in missing → status) */
@@ -215,11 +242,13 @@ export function FindNew({ find, start = 'all' }: { find: ReturnType<typeof useFi
     }
   };
 
-  const add = async (f: Found) => {
+  const add = async (f: Found, work?: Found) => {
     setBusy(key(f));
     try {
-      find.added(await api.findAdd(f));
-      refreshKeys('search/requests');
+      const r = await api.findAdd(f, work);
+      find.added(r);
+      if (work) find.added({ ...work, status: 'downloading' });
+      refreshKeys('search/requests', 'missing');
     } catch (e) {
       Alert.alert('not added', (e as Error).message);
     } finally {
@@ -227,10 +256,12 @@ export function FindNew({ find, start = 'all' }: { find: ReturnType<typeof useFi
     }
   };
   const confirm = async (f: Found) => {
+    const since = find.turn();
     const now = await check(f);
-    const edition = isWork(f) ? [{ text: 'choose an edition', onPress: () => find.run(editionsQuery(f), true) }] : [];
-    if (now.in_library) Alert.alert(now.status === 'unknown' ? f.title : hereTitle(now), hereLine(now) ?? undefined, [...edition, { text: 'ok', style: 'cancel' }]);
-    else Alert.alert(`add ${f.title}?`, [hereLine(now), addNote(f)].filter(Boolean).join('\n\n'), [{ text: 'add', onPress: () => add(f) }, ...edition, { text: 'cancel', style: 'cancel' }]);
+    if (isWork(f) && opensPicker(now)) return find.pickFor(now, since);
+    const edition = isWork(f) ? [{ text: 'choose an edition', onPress: () => find.pickFor(now, find.turn()) }] : [];
+    if (now.in_library || isWork(f)) Alert.alert(now.status === 'unknown' ? f.title : hereTitle(now), hereLine(now) ?? undefined, [...edition, { text: 'ok', style: 'cancel' }]);
+    else Alert.alert(`add ${f.title}?`, [hereLine(now), addNote(f), find.work && 'the book gets a vault note.'].filter(Boolean).join('\n\n'), [{ text: 'add', onPress: () => add(f, find.work) }, { text: 'cancel', style: 'cancel' }]);
   };
 
   if (!find.q) return <Empty>type a title and search: tv, movies, music, books, comics and manga that aren’t on ares yet. what you add shows up in missing → status.</Empty>;
@@ -240,11 +271,14 @@ export function FindNew({ find, start = 'all' }: { find: ReturnType<typeof useFi
   const errors = kinds.filter((k) => find.results?.errors?.[k]);
   const waiting = kinds.filter((k) => find.results?.pending?.includes(k));
   const needs = kind !== 'all' && !find.editions ? find.results?.needs?.[kind] : undefined;
+  const work = find.editions ? find.work : undefined;
+  const none = !!find.results && !waiting.length && !needs && !errors.length && !all.some((f) => kinds.includes(f.kind));
   return (
     <>
-      {find.editions ? <SectionHead title={`editions of ${find.q}`} right="all results" onPress={find.back} /> : <Chips<'all' | FindKind> items={['all', ...FIND_KINDS]} value={kind} onChange={setKind} />}
+      {find.editions ? <SectionHead title={`editions of ${work?.title ?? find.q}`} right="all results" onPress={find.back} /> : <Chips<'all' | FindKind> items={['all', ...FIND_KINDS]} value={kind} onChange={setKind} />}
+      {work ? <Choice work={work} none={none} busy={busy === key(work)} onAres={() => add(work)} /> : null}
       {find.loading ? <ActivityIndicator accessibilityLabel="searching" color={c.muted} style={{ paddingVertical: 24 }} /> : null}
-      {find.error ? <ErrorBox error={find.error} onRetry={() => find.run(find.q, find.editions)} /> : null}
+      {find.error ? <ErrorBox error={find.error} onRetry={find.again} /> : null}
       {errors.map((k) => (
         <Text key={k} style={[u.soft, { color: c.warn }]}>
           {k}: {find.results!.errors![k]}
@@ -277,7 +311,7 @@ export function FindNew({ find, start = 'all' }: { find: ReturnType<typeof useFi
           <Text style={u.soft}>{waiting.includes('books') ? 'asking shelfmark for books, up to a few minutes…' : 'asking musicbrainz…'}</Text>
         </View>
       ) : null}
-      {find.results && !waiting.length && !needs && !errors.length && !all.some((f) => kinds.includes(f.kind)) ? <Empty>nothing found for “{find.q}”.</Empty> : null}
+      {none && !(work && isWork(work) && !work.in_library) ? <Empty>{work ? noEdition(work) : `nothing found for “${find.q}”.`}</Empty> : null}
       <SectionSheet open={!!vaulting} title={vaulting ? `find ${vaulting.f.title}: add it to` : ''} onClose={() => setVaulting(null)} onPick={(s) => vaulting && findThis(vaulting.f, s, undefined, vaulting.again)} />
     </>
   );

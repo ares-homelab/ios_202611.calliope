@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addNote, bytes, canPick, editionsQuery, existingAsk, existingNote, foundLine, hereLine, hereTitle, isWork, prefetchEditions, langBadge, mergeFound, partOf, pickedLine, releaseLine, releaseSource, requestLine, requestSource, sourceLine } from '../src/found.ts';
+import { addNote, bytes, canPick, editionsQuery, existingAsk, existingNote, foundLine, hereLine, hereTitle, isWork, noEdition, opensPicker, prefetchEditions, requestWork, langBadge, mergeFound, partOf, pickedLine, releaseLine, releaseSource, requestLine, requestSource, sourceLine } from '../src/found.ts';
 
 test('foundLine leaves out what is missing and says what music is', () => {
   assert.equal(foundLine({ kind: 'tv', year: 2017, creator: 'Netflix' }), 'Netflix · 2017');
@@ -70,12 +70,30 @@ test('a late book answer replaces only the books', () => {
 test('works are added by picking an edition, editions are not', () => {
   assert.ok(isWork({ kind: 'books', type: 'openlibrary' }) && isWork({ kind: 'books', type: 'hardcover' }));
   assert.ok(!isWork({ kind: 'books', type: 'shelfmark' }) && !isWork({ kind: 'music', type: 'album' }));
-  assert.match(addNote({ kind: 'books', type: 'hardcover' }), /free edition/);
+  assert.match(addNote({ kind: 'books', type: 'hardcover' }), /let ares choose: the free one/);
   assert.match(addNote({ kind: 'music', type: 'song' }), /album this song is on/);
   assert.match(addNote({ kind: 'comics' }), /kapowarr/);
   assert.match(addNote({ kind: 'manga' }), /suwayomi/);
   assert.equal(requestLine({ kind: 'manga', status: 'wanted' }), 'waiting for chapters');
   assert.equal(requestLine({ kind: 'books', status: 'wanted', detail: 'looking for an edition' }), 'looking for an edition');
+});
+
+test('add on a book opens its editions unless ares has it or is getting it', () => {
+  for (const status of ['new', 'failed', 'trash', 'removed', 'unknown']) assert.ok(opensPicker({ status, in_library: false }), status);
+  for (const status of ['done', 'downloading', 'wanted']) assert.ok(!opensPicker({ status, in_library: true }), status);
+  assert.ok(!opensPicker({ status: 'downloaded', in_library: false }));
+});
+
+test('an empty edition list offers the retries only when ares can choose', () => {
+  const work = { kind: 'books', type: 'hardcover', title: 'Frankenstein', in_library: false };
+  assert.match(noEdition(work), /let ares choose/);
+  assert.equal(noEdition({ ...work, in_library: true }), 'no edition of “Frankenstein” right now.');
+  assert.equal(noEdition({ ...work, type: 'note' }), 'no edition of “Frankenstein” right now.');
+});
+
+test('a failed request keeps its book when choosing an edition', () => {
+  const f = requestWork({ kind: 'books', id: 'note:frankenstein', title: 'Frankenstein', creator: 'Mary Shelley', type: 'note', status: 'failed', detail: 'no edition matches well', added: 'x' });
+  assert.deepEqual([f.id, f.in_library, hereLine(f)], ['note:frankenstein', false, 'tried before · failed · no edition matches well']);
 });
 
 test('a late music answer keeps what comics need', () => {

@@ -461,7 +461,9 @@ export const api = {
   played: (songs: { id: string; at: string; seconds: number; title?: string; artist?: string; album?: string }[]) => request<{ ok: boolean }>('/plays', { method: 'POST', body: JSON.stringify(songs) }),
   find: (text: string, kind?: FindKind, editions?: boolean) => request<FoundResults>(`/search${q({ q: text, kind, editions })}`, {}, undefined, 60000),
   findAlready: ({ kind, id, title, creator, type, year }: Found) => request<Already>(`/search/already${q({ kind, id, title, creator, type, year })}`, {}, undefined, 20000),
-  findAdd: ({ kind, id, title, creator }: Found) => request<Found>('/search/add', { method: 'POST', body: JSON.stringify({ kind, id, title, creator }) }, undefined, 60000),
+  /** `work`: the book an edition was picked for; it gets the vault note */
+  findAdd: ({ kind, id, title, creator }: Found, work?: Found) =>
+    request<Found>('/search/add', { method: 'POST', body: JSON.stringify({ kind, id, title, creator, work: work && { id: work.id, title: work.title, creator: work.creator } }) }, undefined, 60000),
   releases: (f: Pick<Found, 'kind' | 'id'>, part: Part) => request<Releases>(`/search/releases${q({ kind: f.kind, id: f.id, ...part })}`, {}, undefined, 60000),
   grabRelease: (f: Pick<Found, 'kind' | 'id'>, guid: string, part: Part) => request<FoundRequest>('/search/releases/grab', { method: 'POST', body: JSON.stringify({ kind: f.kind, id: f.id, guid, ...part }) }, undefined, 200000),
   findRequests: () => request<FoundRequest[]>('/search/requests', {}, undefined, 30000),
