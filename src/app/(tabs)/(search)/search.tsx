@@ -193,7 +193,7 @@ export default function Search() {
   const [refreshing, setRefreshing] = useState(false);
   const find = useFind();
   const finding = mode === 'new';
-  const asked = useLocalSearchParams<{ q?: string; kind?: FindKind; at?: string; editions?: string }>();
+  const asked = useLocalSearchParams<{ q?: string; kind?: FindKind; at?: string; editions?: string; work?: string }>();
   const [seen, setSeen] = useState<string | undefined>();
   if (asked.q && asked.at !== seen) {
     setSeen(asked.at);
@@ -201,7 +201,7 @@ export default function Search() {
     setMode('new');
   }
   useEffect(() => {
-    if (asked.q) find.run(asked.q, asked.editions === '1', asked.kind);
+    if (asked.q) find.run(asked.q, asked.editions === '1', asked.kind, asked.work ? JSON.parse(asked.work) : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked.at]);
 

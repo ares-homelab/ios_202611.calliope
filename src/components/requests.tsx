@@ -5,7 +5,7 @@ import { Alert, Pressable, Text, View } from 'react-native';
 import { api, type FindKind, type FoundRequest } from '../api';
 import { useFindRequests } from '../data';
 import { dayMonth } from '../format';
-import { editionsQuery, pickActions, pickedLine, pickNext, requestLine, requestSource, triesLine } from '../found';
+import { editionsQuery, pickActions, pickedLine, pickNext, requestLine, requestSource, requestWork, triesLine } from '../found';
 import { refreshKeys } from '../store';
 import { F, fs, useTheme } from '../theme';
 import { Icon, type IconName } from './icon';
@@ -51,7 +51,7 @@ function Detail({ r, onClose }: { r: FoundRequest | null; onClose: () => void })
         Alert.alert('not tried again', (e as Error).message);
       }
     });
-  const edition = () => later(() => r && router.navigate({ pathname: '/search', params: { q: editionsQuery(r), kind: 'books', editions: '1', at: String(Date.now()) } }));
+  const edition = () => later(() => r && router.navigate({ pathname: '/search', params: { q: editionsQuery(r), kind: 'books', editions: '1', work: JSON.stringify(requestWork(r)), at: String(Date.now()) } }));
   return (
     <Sheet
       open={!!r}

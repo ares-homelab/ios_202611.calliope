@@ -14,6 +14,16 @@ export const sourceLine = (f: Pick<Found, 'type' | 'source' | 'detail'>) => [f.d
 /** a book found as a work: adding it picks the edition */
 export const isWork = (f: Pick<Found, 'kind' | 'type'>) => f.kind === 'books' && (f.type === 'openlibrary' || f.type === 'hardcover');
 
+/** add on a work goes straight to its editions, unless ares has it or is getting it */
+export const opensPicker = (f: Pick<Found, 'status' | 'in_library'>) => !f.in_library && f.status !== 'downloaded';
+
+/** an empty edition list */
+export const noEdition = (f: Pick<Found, 'kind' | 'type' | 'title' | 'in_library'>) =>
+  `no edition of “${f.title}” right now.${isWork(f) && !f.in_library ? ' let ares choose, and it looks again every 6 hours, up to 5 tries.' : ''}`;
+
+/** a request as the book its editions are for */
+export const requestWork = (r: Pick<FoundRequest, 'kind' | 'id' | 'title' | 'creator' | 'type' | 'status' | 'detail'>): Found => ({ kind: r.kind, id: r.id, title: r.title, creator: r.creator, type: r.type, status: r.status, note: r.detail, in_library: false });
+
 /** what "choose an edition" searches for; the api keys its shelfmark search on it */
 export const editionsQuery = (f: Pick<Found, 'title' | 'creator'>) => [f.title, f.creator?.split(', ')[0]].filter(Boolean).join(' ').trim();
 
@@ -79,7 +89,7 @@ export const addNote = (f: Pick<Found, 'kind' | 'type'>) => {
   if (f.type === 'shelfmark') return 'shelfmark downloads this edition and puts it in the calliope library.';
   if (f.kind === 'comics') return 'kapowarr follows the volume and looks for every issue.';
   if (f.kind === 'manga') return 'suwayomi looks for it in its sources and downloads every chapter.';
-  if (isWork(f)) return 'ares takes the free edition when there is one, else the best one on shelfmark.';
+  if (isWork(f)) return 'add an edition below, or let ares choose: the free one when there is one, else the best on shelfmark.';
   if (f.kind === 'books') return 'ares downloads it and puts it in the calliope library.';
   if (f.type === 'song') return 'lidarr follows the album this song is on and looks for it.';
   return f.type === 'artist' ? 'lidarr follows the artist and looks for every album.' : 'lidarr follows only this album and looks for it.';
