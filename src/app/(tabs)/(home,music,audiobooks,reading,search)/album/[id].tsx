@@ -21,7 +21,7 @@ export default function AlbumScreen() {
         sub={a?.artist}
         meta={a ? meta : undefined}
         art={a?.coverArt}
-        menu={[{ icon: 'find', label: 'find this album', onPress: () => router.navigate({ pathname: '/search', params: { q: a?.name ?? '', kind: 'music', at: String(Date.now()) } }) }, { icon: 'album', label: 'choose cover', onPress: () => setPicking(true) }, { icon: 'trash', label: 'remove from ares', warn: true, onPress: () => setRemoving(true) }]}
+        menu={[{ icon: 'album', label: 'choose cover', onPress: () => setPicking(true) }, { icon: 'trash', label: 'remove from ares', warn: true, onPress: () => setRemoving(true) }]}
         songs={a?.song ?? []}
         numbered
         loading={res.loading}

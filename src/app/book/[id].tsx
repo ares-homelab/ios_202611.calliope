@@ -82,7 +82,6 @@ function CalliopePage({ id }: { id: number }) {
           onClose={() => setMenu(false)}
           items={[
             { icon: 'pin', label: pinned ? 'unpin book' : 'pin book', onPress: togglePin },
-            { icon: 'find', label: 'find this', onPress: () => router.navigate({ pathname: '/search', params: { q: b.title, kind: 'books', at: String(Date.now()) } }) },
             { icon: 'trash', label: 'remove from ares', warn: true, onPress: () => setRemoving(true) },
           ]}
         />
